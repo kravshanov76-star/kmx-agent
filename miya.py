@@ -421,6 +421,7 @@ def sorash(tarix, oqim=None):
     rasm_bor = any(isinstance(m.get("content"), list) for m in tarix)
     harakatlar = []
     tekshirildi = False
+    bajarilganlar = set()
 
     for _ in range(8):
         if TOXTAT:
@@ -517,8 +518,14 @@ def sorash(tarix, oqim=None):
         for chaqiruv in xabar.tool_calls:
             nomi = chaqiruv.function.name
             arglar = json.loads(chaqiruv.function.arguments or "{}")
+            kalit = nomi + json.dumps(arglar, sort_keys=True, ensure_ascii=False)[:400]
+            takror = kalit in bajarilganlar
+            bajarilganlar.add(kalit)
             try:
-                natija = FUNKSIYALAR[nomi](**arglar)
+                if takror:
+                    natija = "[TAKROR] Bu aynan bajarilgan. Qayta qilma, keyingi qadamga ot yoki yakuniy javob ber."
+                else:
+                    natija = FUNKSIYALAR[nomi](**arglar)
                 if nomi in ("fayl_yoz", "fayl_ozgartir") and str(arglar.get("nomi", "")).endswith(".py"):
                     import subprocess as _sp
                     _t = _sp.run(["python3", "-m", "py_compile", arglar["nomi"]],

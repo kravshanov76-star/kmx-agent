@@ -124,6 +124,13 @@ async def start(message: Message):
 async def rasm_qabul(message: Message):
     if not ega_mi(message.from_user.id):
         return
+    if message.caption and "logo" in message.caption.lower():
+        fayl = await bot.get_file(message.photo[-1].file_id)
+        import os
+        os.makedirs("static", exist_ok=True)
+        await bot.download_file(fayl.file_path, "static/logo.jpg")
+        await message.answer("✅ Logo saqlandi: static/logo.jpg")
+        return
     await message.answer("⏳ Rasmni ko'ryapman...")
     fayl = await bot.get_file(message.photo[-1].file_id)
     buf = await bot.download_file(fayl.file_path)

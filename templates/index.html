@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>⚡ KMX Agent</title>
+<title>KMX Agent</title>
+<link rel="icon" href="/static/logo.jpg">
 <style>
 * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',sans-serif; }
 body { background:#050a14; color:#c8f4ff; display:flex; height:100vh; overflow:hidden; }
@@ -73,6 +74,28 @@ body { background:#050a14; color:#c8f4ff; display:flex; height:100vh; overflow:h
        padding:11px 28px; border-radius:14px; cursor:pointer; }
 ::-webkit-scrollbar { width:8px; }
 ::-webkit-scrollbar-thumb { background:#16406e; border-radius:4px; }
+
+/* HUD tema */
+.sarlavha{color:#00d4ff!important;letter-spacing:3px;font-size:11px!important;
+  border-bottom:1px solid #16406e;padding-bottom:5px;margin-top:20px!important}
+.tugma{width:100%;background:#0a1c3d!important;color:#c8f4ff!important;
+  border:1px solid #1c4a82!important;padding:11px 13px!important;margin-bottom:7px;
+  text-align:left;cursor:pointer;font-size:14px;
+  clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+  transition:.15s}
+.tugma:hover{background:#12305e!important;border-color:#00d4ff!important;
+  box-shadow:0 0 14px #00d4ff44}
+.chat{clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+#fayllar div,#tgRoyxat div{background:#08142e;border:1px solid #12305e;
+  padding:8px 11px;margin-bottom:5px;font-size:13px;color:#a9c6e8;
+  clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+#fayllar div:hover,#tgRoyxat div:hover{border-color:#00d4ff;color:#fff}
+.chip{background:#0a1c3d!important;border:1px solid #1c4a82!important;color:#c8f4ff!important;
+  clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.chip:hover{border-color:#00d4ff!important;box-shadow:0 0 12px #00d4ff44}
+select{clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+#fayllar{max-height:190px;overflow-y:auto;padding-right:3px}
+#chatlar{max-height:220px;overflow-y:auto;padding-right:3px}
 </style>
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
@@ -166,7 +189,7 @@ body { background:#050a14; color:#c8f4ff; display:flex; height:100vh; overflow:h
 <button id="menyu" onclick="document.getElementById('chap').classList.toggle('ochiq')">☰</button>
 
 <div id="chap">
-  <div id="logo">⚡ KMX <span>Agent</span></div>
+  <div id="logo"><img src="/static/logo.jpg" style="width:100%;border-radius:14px;border:1px solid #16406e"></div>
   <div id="loyiha" onclick="loyihaTanlash()" title="Loyiha o'zgartirish"></div>
   
   
@@ -183,6 +206,9 @@ body { background:#050a14; color:#c8f4ff; display:flex; height:100vh; overflow:h
     <option value="Groq">⚡ Groq (tez)</option>
     <option value="OpenRouter">🧠 OpenRouter (kuchli)</option>
   </select>
+  <div class="sarlavha">FAYLLAR</div>
+  <div id="fayllar"></div>
+  <button class="tugma" onclick="fayllarniYukla()">🔄 Fayllarni yangila</button>
     <div class="sarlavha">TELEGRAM</div>
   <button class="tugma" id="tgTugma" onclick="tgAlmash()">...</button>
   <button class="tugma" onclick="tozalaOch()">🧹 Tozalash</button>
@@ -192,9 +218,6 @@ body { background:#050a14; color:#c8f4ff; display:flex; height:100vh; overflow:h
       border:1px solid #16406e;border-radius:10px;color:#fff;padding:8px;font-size:13px">
     <button class="tugma" style="width:auto;padding:8px 12px" onclick="tgQosh()">+</button>
   </div>
-  <div class="sarlavha">FAYLLAR</div>
-  <div id="fayllar"></div>
-  <button class="tugma" onclick="fayllarniYukla()">🔄 Fayllarni yangila</button>
   <button class="tugma" onclick="tozala()">🧹 Suhbatni tozala</button>
 </div>
 

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', system-ui, sans-serif; }
+:root{
+  --neon:#22d3ee;
+  --neon2:#818cf8;
+  --neon3:#e879f9;
+  --txt:#e2e8f5;
+  --dim:#8a98bd;
+}
+body{
+  width:1440px; height:900px; overflow:hidden;
+  background:
+    radial-gradient(1200px 500px at 85% -12%, rgba(129,140,248,0.20), transparent 60%),
+    radial-gradient(1000px 550px at -5% 112%, rgba(34,211,238,0.18), transparent 60%),
+    radial-gradient(700px 400px at 60% 120%, rgba(232,121,249,0.10), transparent 62%),
+    linear-gradient(160deg, #050914 0%, #0a1330 55%, #070e22 100%);
+  color:var(--txt);
+  display:flex;
+}
+
+/* ===== CHAP YON PANEL ===== */
+.side{
+  width:320px; height:900px; padding:24px 16px;
+  background:rgba(12,20,48,0.70);
+  border-right:1px solid rgba(34,211,238,0.18);
+  box-shadow:10px 0 34px rgba(0,0,0,0.45), inset -1px 0 0 rgba(129,140,248,0.10);
+  display:flex; flex-direction:column;
+}
+.brand{
+  /*
