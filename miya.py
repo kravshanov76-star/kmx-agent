@@ -226,7 +226,10 @@ def git_saqlash(xabar="Yangilanish"):
     subprocess.run(["git", "-c", "user.name=KMX", "-c", "user.email=kmx@local",
                     "commit", "-q", "-m", xabar], capture_output=True)
     push = subprocess.run(["git", "push", "-q"], capture_output=True, text=True, timeout=60)
-    return "GitHubga saqlandi: " + xabar if push.returncode == 0 else "Commit boldi, push xato: " + push.stderr[-200:]
+    hash_natija = subprocess.run(["git", "rev-parse", "--short", "HEAD"],
+                                 capture_output=True, text=True).stdout.strip()
+    return (f"GitHubga saqlandi: {xabar} (commit {hash_natija})"
+            if push.returncode == 0 else "Commit boldi, push xato: " + push.stderr[-200:])
 
 def eslatma_qoy(matn, daqiqa):
     import json, time, os
@@ -466,6 +469,8 @@ def sorash(tarix, oqim=None):
                             role="assistant",
                             content="".join(matn_qismlar),
                             tool_calls=tool_calls))])
+                    if oqim:
+                        oqim("harakat", f"🤖 Faol model: {nomi_p}")
                     break
                 except Exception as e:
                     oxirgi_xato = e

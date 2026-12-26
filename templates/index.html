@@ -102,6 +102,10 @@ select{clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 
   clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
 #ongPanel .nom{color:#00d4ff;font-size:11px;letter-spacing:2px;margin-bottom:6px}
 @media(max-width:1100px){ #ongPanel{display:none} }
+/* royxat tuzatish */
+#fayllar{flex:none!important}
+#fayllar div{color:#c8f4ff!important;min-height:20px}
+.chat{color:#c8f4ff!important;background:#0a1c3d;padding:10px 12px;margin-bottom:6px;cursor:pointer}
 </style>
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
@@ -444,7 +448,7 @@ async function yangiChat() {
 async function tgYukla() {
   const j = await (await fetch('/api/tg/holat')).json();
   const tugma = document.getElementById('tgTugma');
-  tugma.textContent = j.yoniq ? '🟢 Telegram: yoniq' : '🔴 Telegram: ochiq';
+  tugma.textContent = j.yoniq ? '🟢 Telegram: yoqilgan' : '🔴 Telegram: ochirilgan';
   tugma.style.borderColor = j.yoniq ? '#00a86b' : '#f85149';
   const joy = document.getElementById('tgRoyxat');
   joy.innerHTML = '';
@@ -549,15 +553,37 @@ async function yukla() {
 }
 
 async function fayllarniYukla() {
-  const royxat = await (await fetch('/api/fayllar')).json();
   const joy = document.getElementById('fayllar');
   joy.innerHTML = '';
+  await daraxtYukla('.', joy, 0);
+}
+async function daraxtYukla(papka, joy, daraja) {
+  const royxat = await (await fetch('/api/fayllar?papka=' + encodeURIComponent(papka))).json();
+  royxat.sort((a, b) => b.papka - a.papka);
   royxat.forEach(f => {
     const d = document.createElement('div');
     d.className = 'fayl';
+    d.style.marginLeft = (daraja * 14) + 'px';
     d.textContent = (f.papka ? '📁 ' : '📄 ') + f.nomi;
-    d.onclick = () => { if (!f.papka) { faylKor(f.nomi); document.getElementById('chap').classList.remove('ochiq'); } };
+    const bola = document.createElement('div');
+    bola.style.display = 'none';
+    d.onclick = async () => {
+      if (f.papka) {
+        if (bola.style.display === 'none') {
+          if (!bola.children.length) await daraxtYukla(f.yol, bola, daraja + 1);
+          bola.style.display = 'block';
+          d.textContent = '📂 ' + f.nomi;
+        } else {
+          bola.style.display = 'none';
+          d.textContent = '📁 ' + f.nomi;
+        }
+      } else {
+        faylKor(f.yol);
+        document.getElementById('chap').classList.remove('ochiq');
+      }
+    };
     joy.appendChild(d);
+    joy.appendChild(bola);
   });
 }
 
@@ -638,7 +664,7 @@ let ovozYoniq = false;
 function ovozAlmashtir() {
   ovozYoniq = !ovozYoniq;
   document.getElementById('ovozChip').textContent =
-    ovozYoniq ? '🔊 Ovoz: yoniq' : '🔇 Ovoz: ochiq';
+    ovozYoniq ? '🔊 Ovoz: yoqilgan' : '🔇 Ovoz: ochirilgan';
   if (!ovozYoniq) speechSynthesis.cancel();
 }
 async function gapir(matn) {
@@ -703,6 +729,8 @@ async function yubor() {
   const tugma = document.getElementById('yubor');
   tugma.disabled = true;
   const pufak = qosh('', 'agent');
+  const pv = document.getElementById('panelVazifa');
+  if (pv) pv.textContent = '⏳ Bajarilmoqda...';
   let jami = '';
   document.getElementById('stop').style.display='block';
   ruxsatKut();
@@ -724,7 +752,13 @@ async function yubor() {
         if (!qator.startsWith('data: ')) continue;
         const hodisa = JSON.parse(qator.slice(6));
         if (hodisa.tur === 'matn') jami += hodisa.matn;
-        if (hodisa.tur === 'harakat') jami += '\n' + hodisa.matn + '\n';
+        if (hodisa.tur === 'harakat') { jami += '\n' + hodisa.matn + '\n';
+          const pv2 = document.getElementById('panelVazifa');
+          if (pv2) pv2.textContent = hodisa.matn;
+          if (hodisa.matn.includes('Faol model:')) {
+            const pm = document.getElementById('panelModel');
+            if (pm) pm.textContent = hodisa.matn.split(': ')[1];
+          } }
         if (hodisa.tur === 'xato') jami += '\nXATO: ' + hodisa.matn;
         bezash(pufak, jami || 'O\'ylayapti...');
         rejaniBelgila(pufak);
@@ -737,6 +771,8 @@ async function yubor() {
   clearInterval(ruxsatTekshiruv);
   gapir(jami);
   tugma.disabled = false;
+  const pv3 = document.getElementById('panelVazifa');
+  if (pv3) pv3.textContent = '✅ Bajarildi';
   document.getElementById('stop').style.display='none';
   fayllarniYukla(); faylNomlari(); chatlarniYukla();
   kiritish.focus();

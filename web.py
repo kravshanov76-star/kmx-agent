@@ -315,11 +315,15 @@ def api_tg_tozala():
 
 @app.route("/api/fayllar")
 def api_fayllar():
+    papka = request.args.get("papka", ".")
+    if ".." in papka or papka.startswith("/"):
+        papka = "."
     royxat = []
-    for nomi in sorted(os.listdir(".")):
+    for nomi in sorted(os.listdir(papka)):
         if nomi in [".zaxira", ".env", "venv", "__pycache__", ".git"]:
             continue
-        royxat.append({"nomi": nomi, "papka": os.path.isdir(nomi)})
+        yol = os.path.join(papka, nomi) if papka != "." else nomi
+        royxat.append({"nomi": nomi, "yol": yol, "papka": os.path.isdir(yol)})
     return jsonify(royxat)
 
 @app.route("/api/fayl")
