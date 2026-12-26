@@ -123,21 +123,19 @@ def fayl_ozgartir(nomi, eski, yangi):
     return f"{nomi} ozgartirildi"
 
 def terminal(buyruq=None, command=None):
-    import json, os, subprocess, uuid
+    import subprocess
     buyruq = (buyruq or command or "").strip()
     if not buyruq:
         return "XATO: buyruq yozilmagan"
     xavfsiz = {"pwd", "ls", "ls -la", "git status", "git diff", "git log --oneline"}
-    if buyruq in xavfsiz:
-        try:
-            n = subprocess.run(buyruq, shell=True, capture_output=True, text=True, timeout=20)
-        except subprocess.TimeoutExpired:
-            return "XATO: 20 soniyada tugamadi"
-        return (n.stdout + n.stderr)[-4000:] or "Bajarildi"
-    kod = uuid.uuid4().hex[:8]
-    with open(os.path.expanduser("~/.kmx_" + kod), "w") as f:
-        json.dump({"buyruq": buyruq, "papka": os.getcwd()}, f)
-    return f"TASDIQ KERAK. Terminalda: python3 tasdiqla.py {kod}"
+    if buyruq not in xavfsiz:
+        if not RUXSAT or not RUXSAT("Terminal", buyruq):
+            return "Foydalanuvchi ruxsat bermadi, buyruq bajarilmadi"
+    try:
+        n = subprocess.run(buyruq, shell=True, capture_output=True, text=True, timeout=20)
+    except subprocess.TimeoutExpired:
+        return "XATO: 20 soniyada tugamadi"
+    return (n.stdout + n.stderr)[-4000:] or "Bajarildi"
 
 def internet_qidir(sorov):
     try:

@@ -1,0 +1,656 @@
+=== web.py ===
+import os, json, threading, webbrowser, re, queue, asyncio, tempfile
+from flask import Flask, request, jsonify, render_template, session, redirect, Response, send_file
+import miya
+from miya import sorash
+
+app = Flask(__name__)
+XOTIRA = os.path.expanduser("~/dasturchi-agent/xotira.json")
+CHATLAR_FAYL = os.path.expanduser("~/dasturchi-agent/chatlar.json")
+try:
+    chatlar = json.load(open(CHATLAR_FAYL, encoding="utf-8"))
+except:
+    eski_tarix = []
+    try:
+        eski_tarix = json.load(open(XOTIRA, encoding="utf-8"))
+    except:
+        pass
+    chatlar = [{"id": 1, "nom": "Birinchi chat", "tarix": eski_tarix}]
+joriy_id = chatlar[-1]["id"]
+
+def joriy_chat():
+    for c in chatlar:
+        if c["id"] == joriy_id:
+            return c
+    return chatlar[-1]
+
+def saqlash():
+    fayl_vaqti[0] = __import__('time').time()
+    json.dump(chatlar, open(CHATLAR_FAYL, "w", encoding="utf-8"), ensure_ascii=False)
+
+tarix = joriy_chat()["tarix"]
+fayl_vaqti = [0]
+def qayta_yukla():
+    global chatlar, joriy_id, tarix
+    try:
+        vaqt = os.path.getmtime(CHATLAR_FAYL)
+        if vaqt != fayl_vaqti[0]:
+            fayl_vaqti[0] = vaqt
+            chatlar = json.load(open(CHATLAR_FAYL, encoding="utf-8"))
+            joriy_id = chatlar[-1]["id"]
+            tarix = joriy_chat()["tarix"]
+    except Exception:
+        pass
+
+# Ruxsat: agent so'raydi, sayt javob beradi
+kutilayotgan = {}
+tayyor = threading.Event()
+
+def ruxsat_sorash(nomi, mazmuni):
+    kutilayotgan.clear()
+    eski = open(nomi, encoding="utf-8").read() if os.path.exists(nomi) else ""
+    kutilayotgan.update({"nomi": nomi, "mazmuni": mazmuni, "eski": eski})
+    tayyor.clear()
+    print('RUXSAT SORALDI:', nomi, flush=True)
+    tayyor.wait(timeout=300)
+    print('RUXSAT JAVOB:', kutilayotgan.get('javob'), flush=True)
+    return kutilayotgan.get("javob", False)
+
+miya.RUXSAT = ruxsat_sorash
+
+
+PAROL = os.getenv("AGENT_PAROL", "")
+
+@app.before_request
+def tekshir():
+    qayta_yukla()
+    if not PAROL:
+        return
+    if request.path == "/kirish":
+        return
+    if not session.get("kirdi"):
+        if request.path.startswith("/api/"):
+            return jsonify({"xato": "parol kerak"}), 401
+        return redirect("/kirish")
+
+@app.route("/kirish", methods=["GET", "POST"])
+def kirish():
+    if request.method == "POST":
+        if request.form.get("parol") == PAROL:
+            session["kirdi"] = True
+            return redirect("/")
+        xato = "Parol xato"
+    else:
+        xato = ""
+    return f"""
+    <body style="background:#050a14;color:#c8f4ff;font-family:sans-serif;
+                 display:flex;align-items:center;justify-content:center;height:100vh;margin:0">
+      <form method="post" style="background:#0a1628;border:1px solid #16406e;
+            border-radius:20px;padding:36px;text-align:center;width:300px">
+        <h2 style="color:#00d4ff">⚡ KMX Agent</h2>
+        <p style="color:#f85149">{xato}</p>
+               style="width:100%;padding:13px;border-radius:12px;border:1px solid #16406e;
+                      background:#050a14;color:#fff;font-size:16px;box-sizing:border-box">
+        <button style="width:100%;margin-top:14px;padding:13px;border:none;border-radius:12px;
+                background:linear-gradient(135deg,#00d4ff,#0066ff);color:#fff;
+                font-size:16px;font-weight:700;cursor:pointer">Kirish</button>
+      </form>
+    </body>"""
+
+@app.route("/")
+def bosh():
+    return render_template("index.html")
+
+@app.route("/api/tarix")
+def api_tarix():
+    return jsonify({"tarix": tarix, "loyiha": os.getcwd(), "model": miya.TANLANGAN})
+
+@app.route("/api/sorash", methods=["POST"])
+def api_sorash():
+    savol = request.json["savol"]
+    rasm = request.json.get("rasm", "")
+    # @fayl belgilangan bo'lsa, mazmunini qo'shib yuboramiz
+    qoshimcha = ""
+    for nomi in re.findall(r"@([\w./-]+)", savol):
+        if os.path.isfile(nomi):
+            try:
+                mazmun = open(nomi, encoding="utf-8").read()[:6000]
+                qoshimcha += f"\n\n--- {nomi} fayli ---\n{mazmun}"
+            except:
+                pass
+    if rasm:
+        tarix.append({"role": "user", "content": [
+            {"type": "text", "text": savol + qoshimcha},
+            {"type": "image_url", "image_url": {"url": rasm}}]})
+    else:
+        tarix.append({"role": "user", "content": savol + qoshimcha})
+    try:
+        javob = sorash(tarix)
+    except Exception as e:
+        javob = f"XATO: {e}"
+        tarix.pop()
+        return jsonify({"javob": javob})
+    tarix.append({"role": "assistant", "content": javob})
+    saqlash()
+    return jsonify({"javob": javob})
+
+
+@app.route("/api/oqim", methods=["POST"])
+def api_oqim():
+    savol = request.json["savol"]
+    qoshimcha = ""
+    for nomi in re.findall(r"@([\w./-]+)", savol):
+        if os.path.isfile(nomi):
+            try:
+                qoshimcha += f"\n\n--- {nomi} fayli ---\n" + open(nomi, encoding="utf-8").read()[:6000]
+            except:
+                pass
+    if not tarix:
+        joriy_chat()["nom"] = savol[:32]
+    rasm = request.json.get("rasm", "")
+    if rasm:
+        tarix.append({"role": "user", "content": [
+            {"type": "text", "text": savol + qoshimcha},
+            {"type": "image_url", "image_url": {"url": rasm}}]})
+    else:
+        tarix.append({"role": "user", "content": savol + qoshimcha})
+    navbat = queue.Queue()
+
+    def ishla():
+        try:
+            javob = sorash(tarix, oqim=lambda tur, matn: navbat.put((tur, matn)))
+            tarix.append({"role": "assistant", "content": javob})
+            saqlash()
+        except Exception as e:
+            navbat.put(("xato", str(e)))
+        navbat.put(("tugadi", ""))
+
+    threading.Thread(target=ishla, daemon=True).start()
+
+    def yubor():
+        while True:
+            tur, matn = navbat.get()
+            yield "data: " + json.dumps({"tur": tur, "matn": matn}, ensure_ascii=False) + "\n\n"
+            if tur == "tugadi":
+                break
+
+    return Response(yubor(), mimetype="text/event-stream")
+
+
+@app.route("/api/toxtat", methods=["POST"])
+def api_toxtat():
+    import miya
+    miya.TOXTAT = True
+    return jsonify({"ok": True})
+
+@app.route("/api/model", methods=["POST"])
+def api_model():
+    miya.TANLANGAN = request.json["model"]
+    return jsonify({"ok": True, "model": miya.TANLANGAN})
+
+
+@app.route("/api/chatlar")
+def api_chatlar():
+    return jsonify({"chatlar": [{"id": c["id"], "nom": c["nom"]} for c in chatlar],
+                    "joriy": joriy_id})
+
+@app.route("/api/chat/yangi", methods=["POST"])
+def api_chat_yangi():
+    global joriy_id, tarix
+    yangi_id = max([c["id"] for c in chatlar], default=0) + 1
+    chatlar.append({"id": yangi_id, "nom": "Yangi chat", "tarix": []})
+    joriy_id = yangi_id
+    tarix = joriy_chat()["tarix"]
+    saqlash()
+    return jsonify({"ok": True, "id": yangi_id})
+
+@app.route("/api/chat/<int:chat_id>", methods=["POST"])
+def api_chat_tanla(chat_id):
+    global joriy_id, tarix
+    for c in chatlar:
+        if c["id"] == chat_id:
+            joriy_id = chat_id
+            tarix = c["tarix"]
+            return jsonify({"ok": True})
+    return jsonify({"ok": False})
+
+@app.route("/api/chat/<int:chat_id>", methods=["DELETE"])
+def api_chat_ochir(chat_id):
+    global joriy_id, tarix, chatlar
+    if len(chatlar) == 1:
+        return jsonify({"ok": False})
+    chatlar = [c for c in chatlar if c["id"] != chat_id]
+    if joriy_id == chat_id:
+        joriy_id = chatlar[-1]["id"]
+        tarix = joriy_chat()["tarix"]
+    saqlash()
+    return jsonify({"ok": True})
+
+
+@app.route("/api/holat")
+def api_holat():
+    import os as _os
+    yuk = _os.getloadavg()[0]
+    cpu = min(100, round(yuk / (_os.cpu_count() or 1) * 100))
+    ram = 0
+    try:
+        satrlar = open("/proc/meminfo").readlines()
+        jami = int(satrlar[0].split()[1]); bosh = int(satrlar[2].split()[1])
+        ram = round((jami - bosh) / jami * 100)
+    except Exception:
+        pass
+    return jsonify({"cpu": cpu, "ram": ram})
+
+@app.route("/api/ovoz", methods=["POST"])
+def api_ovoz():
+    import edge_tts
+    matn = request.json["matn"][:800]
+    fayl = tempfile.mktemp(suffix=".mp3")
+    async def yasa():
+        await edge_tts.Communicate(matn, "uz-UZ-MadinaNeural", rate="+15%").save(fayl)
+    asyncio.run(yasa())
+    return send_file(fayl, mimetype="audio/mpeg")
+
+
+TG_OFF = os.path.expanduser("~/dasturchi-agent/tg_off")
+TG_RUXSAT = os.path.expanduser("~/dasturchi-agent/tg_ruxsat.json")
+
+@app.route("/api/tg/holat")
+def api_tg_holat():
+    try:
+        royxat = json.load(open(TG_RUXSAT, encoding="utf-8"))
+    except:
+        royxat = []
+    return jsonify({"yoniq": not os.path.exists(TG_OFF), "ruxsat": royxat})
+
+@app.route("/api/tg/almash", methods=["POST"])
+def api_tg_almash():
+    if os.path.exists(TG_OFF):
+        os.remove(TG_OFF)
+    else:
+        open(TG_OFF, "w").close()
+    return jsonify({"ok": True})
+
+@app.route("/api/tg/ruxsat", methods=["POST"])
+def api_tg_ruxsat_qosh():
+    nom = request.json["nom"].strip()
+    try:
+        royxat = json.load(open(TG_RUXSAT, encoding="utf-8"))
+    except:
+        royxat = []
+    if nom and nom not in royxat:
+        royxat.append(nom)
+    json.dump(royxat, open(TG_RUXSAT, "w", encoding="utf-8"), ensure_ascii=False)
+    return jsonify({"ok": True})
+
+@app.route("/api/tg/ruxsat", methods=["DELETE"])
+def api_tg_ruxsat_ochir():
+    nom = request.json["nom"]
+    try:
+        royxat = json.load(open(TG_RUXSAT, encoding="utf-8"))
+    except:
+        royxat = []
+    royxat = [r for r in royxat if r != nom]
+    json.dump(royxat, open(TG_RUXSAT, "w", encoding="utf-8"), ensure_ascii=False)
+    return jsonify({"ok": True})
+
+
+@app.route("/api/tg/dialoglar")
+def api_tg_dialoglar():
+    import tg
+    return jsonify(tg.tg_dialoglar())
+
+@app.route("/api/tg/tozala", methods=["POST"])
+def api_tg_tozala():
+    if request.json.get("tasdiq") != "OCHIR":
+        return jsonify({"ok": False, "xato": "tasdiq yoq"})
+    idlar = request.json.get("idlar", [])
+    import tg, datetime
+    natija = tg.tg_tozala(idlar)
+    with open(os.path.expanduser("~/dasturchi-agent/tg_jurnal.txt"), "a", encoding="utf-8") as f:
+        for qator in natija:
+            f.write(f"{datetime.datetime.now():%Y-%m-%d %H:%M} {qator}\n")
+    return jsonify({"ok": True, "natija": natija})
+
+@app.route("/api/fayllar")
+def api_fayllar():
+    papka = request.args.get("papka", ".")
+    if ".." in papka or papka.startswith("/"):
+        papka = "."
+    royxat = []
+    for nomi in sorted(os.listdir(papka)):
+        if nomi in [".zaxira", ".env", "venv", "__pycache__", ".git"]:
+            continue
+        yol = os.path.join(papka, nomi) if papka != "." else nomi
+        royxat.append({"nomi": nomi, "yol": yol, "papka": os.path.isdir(yol)})
+    return jsonify(royxat)
+
+@app.route("/api/fayl")
+def api_fayl():
+    nomi = request.args.get("nomi", "")
+    try:
+        return jsonify({"mazmun": open(nomi, encoding="utf-8").read()})
+    except Exception as e:
+        return jsonify({"mazmun": f"O'qib bo'lmadi: {e}"})
+
+@app.route("/api/loyiha", methods=["POST"])
+def api_loyiha():
+    papka = os.path.expanduser(request.json["papka"])
+    if os.path.isdir(papka):
+        os.chdir(papka)
+        return jsonify({"ok": True, "loyiha": papka})
+    return jsonify({"ok": False})
+
+@app.route("/api/ruxsat")
+def api_ruxsat():
+    if kutilayotgan and "javob" not in kutilayotgan:
+        print("SAYT SORADI, BOR:", kutilayotgan.get("nomi"), flush=True)
+        return jsonify(kutilayotgan)
+    return jsonify({})
+
+@app.route("/api/ruxsat", methods=["POST"])
+def api_ruxsat_javob():
+    kutilayotgan["javob"] = request.json["javob"]
+    tayyor.set()
+    return jsonify({"ok": True})
+
+@app.route("/api/tozala", methods=["POST"])
+def api_tozala():
+    tarix.clear()
+    saqlash()
+    return jsonify({"ok": True})
+
+def vazifa_tekshir():
+    import time, json, os, subprocess
+    while True:
+        try:
+            if os.path.exists("vazifalar.json"):
+                royxat = json.load(open("vazifalar.json"))
+                qolgan = []
+                for v in royxat:
+                    if time.time() >= v["vaqt"]:
+                        subprocess.run(["notify-send", "KMX Agent eslatma", v["matn"]])
+                    else:
+                        qolgan.append(v)
+                if len(qolgan) != len(royxat):
+                    json.dump(qolgan, open("vazifalar.json", "w"))
+        except Exception:
+            pass
+        time.sleep(15)
+
+threading.Thread(target=vazifa_tekshir, daemon=True).start()
+
+if __name__ == "__main__":
+    threading.Timer(1, lambda: webbrowser.open("http://127.0.0.1:5000")).start()
+    app.run(host="127.0.0.1", port=5000, threaded=True)
+=== bot.py ===
+import os, asyncio, base64, json
+os.chdir(os.path.expanduser("~/dasturchi-agent"))
+for qator in open(".env", encoding="utf-8"):
+    if "=" in qator and not qator.strip().startswith("#"):
+        k, v = qator.strip().split("=", 1)
+        os.environ.setdefault(k, v)
+
+from aiogram import Bot, Dispatcher, F
+from aiogram.types import Message, ReplyKeyboardMarkup, KeyboardButton
+import miya
+
+dp = Dispatcher()
+def chatlar_yukla():
+    try:
+        return json.load(open("chatlar.json", encoding="utf-8"))
+    except Exception:
+        return [{"id": 1, "nom": "Bot chat", "tarix": []}]
+
+def chatlar_saqlash(chatlar):
+    json.dump(chatlar, open("chatlar.json", "w", encoding="utf-8"), ensure_ascii=False)
+
+tarix = []
+EGA_FAYL = "bot_ega.json"
+
+def ega_mi(user_id):
+    if os.path.exists(EGA_FAYL):
+        return json.load(open(EGA_FAYL)) == user_id
+    json.dump(user_id, open(EGA_FAYL, "w"))
+    return True
+
+async def javob_ber(message, savol, rasm=""):
+    global tarix
+    try:
+        tarix = json.load(open("bot_chat.json", encoding="utf-8"))
+    except Exception:
+        tarix = []
+    if rasm:
+        tarix.append({"role": "user", "content": [
+            {"type": "text", "text": savol},
+            {"type": "image_url", "image_url": {"url": rasm}}]})
+    else:
+        tarix.append({"role": "user", "content": savol})
+    harakatlar = []
+    def ishla():
+        try:
+            return miya.sorash(tarix, oqim=lambda t, m: harakatlar.append(m) if t == "harakat" else None)
+        except Exception as e:
+            return "XATO: " + str(e)[:300]
+    javob = await asyncio.get_event_loop().run_in_executor(None, ishla)
+    tarix.append({"role": "assistant", "content": javob})
+    json.dump(tarix, open("bot_chat.json", "w", encoding="utf-8"), ensure_ascii=False)
+    try:
+        chatlar = chatlar_yukla()
+        savol_matn = tarix[-2]["content"] if len(tarix) >= 2 else "buyruq"
+        if isinstance(savol_matn, list):
+            savol_matn = "rasm buyruq"
+        chatlar.append({
+            "id": max(c["id"] for c in chatlar) + 1,
+            "nom": "📱 " + str(savol_matn)[:35],
+            "tarix": tarix[-2:]})
+        chatlar_saqlash(chatlar)
+    except Exception:
+        pass
+    yakun = "\n".join(["✅ Bajarildi"] + harakatlar[-4:] + [javob])[:4000]
+    await message.answer(yakun)
+    return javob
+
+async def ovoz_yubor(message, matn):
+    import edge_tts, re
+    from aiogram.types import FSInputFile
+    toza = re.sub(r"[*#`]", "", matn)[:500]
+    await edge_tts.Communicate(toza, "uz-UZ-MadinaNeural", rate="+15%").save("javob.mp3")
+    await message.answer_voice(FSInputFile("javob.mp3"))
+
+MENYU = ReplyKeyboardMarkup(keyboard=[
+    [KeyboardButton(text="📁 Loyihalar"), KeyboardButton(text="📊 Holat")],
+    [KeyboardButton(text="🆕 Yangi chat"), KeyboardButton(text="⏰ Eslatma")],
+    [KeyboardButton(text="🤖 Agentga buyruq"), KeyboardButton(text="📂 Fayllar")],
+    [KeyboardButton(text="💾 GitHubga saqlash"), KeyboardButton(text="🔄 Qayta yoqish")],
+], resize_keyboard=True)
+
+@dp.message(F.text.in_({"📁 Loyihalar", "📊 Holat", "🆕 Yangi chat", "⏰ Eslatma", "🤖 Agentga buyruq", "📂 Fayllar", "💾 GitHubga saqlash", "🔄 Qayta yoqish"}))
+async def tugma(message: Message):
+    if not ega_mi(message.from_user.id):
+        return
+    if message.text == "📁 Loyihalar":
+        await message.answer("📁 Loyihalar:\n2048 - 8000\nXarajat - 8001\nYangilik - 8002\nParol - 8003\nLoyihalar sahifasi - 8004", reply_markup=MENYU)
+    elif message.text == "📊 Holat":
+        import subprocess
+        qatorlar = []
+        for port, nom in [(5000, "Agent"), (8000, "2048"), (8001, "Xarajat"), (8002, "Yangilik"), (8003, "Parol"), (8004, "Loyihalar")]:
+            r = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}",
+                                f"http://127.0.0.1:{port}"], capture_output=True, text=True)
+            qatorlar.append(("✅ " if r.stdout in ("200", "302") else "❌ ") + nom)
+        await message.answer("📊 Holat:\n" + "\n".join(qatorlar), reply_markup=MENYU)
+    elif message.text == "🆕 Yangi chat":
+        json.dump([], open("bot_chat.json", "w"))
+        await message.answer("🆕 Yangi chat boshlandi", reply_markup=MENYU)
+    elif message.text == "🤖 Agentga buyruq":
+        await message.answer("🤖 Buyruqni yozing, agent reja tuzib bajaradi. Masalan: xarajatga grafik qosh", reply_markup=MENYU)
+    elif message.text == "📂 Fayllar":
+        import subprocess
+        natija = subprocess.run(["ls", "-1"], capture_output=True, text=True).stdout
+        await message.answer("📂 Papkadagi fayllar:\n" + natija[:3000], reply_markup=MENYU)
+    elif message.text == "💾 GitHubga saqlash":
+        await message.answer("⏳ Saqlayapman...")
+        await javob_ber(message, "GitHubga saqla, xabar: botdan saqlandi")
+    elif message.text == "🔄 Qayta yoqish":
+        import subprocess
+        await message.answer("🔄 Qayta yoqyapman, 5 soniyada tayyor", reply_markup=MENYU)
+        subprocess.Popen(["bash", "-c", "sleep 1; ./boshlash.sh"])
+    elif message.text == "⏰ Eslatma":
+        await message.answer("⏰ Shunday yozing: 10 daqiqadan keyin suv ichishni eslat", reply_markup=MENYU)
+
+@dp.message(F.text == "/start")
+async def start(message: Message):
+    if ega_mi(message.from_user.id):
+        await message.answer("KMX Agent tayyor. Yozing, rasm yoki ovoz yuboring.", reply_markup=MENYU)
+    else:
+        await message.answer("Bu bot faqat egasiga ishlaydi.")
+
+@dp.message(F.photo)
+async def rasm_qabul(message: Message):
+    if not ega_mi(message.from_user.id):
+        return
+    if message.caption and "logo" in message.caption.lower():
+        fayl = await bot.get_file(message.photo[-1].file_id)
+        import os
+        os.makedirs("static", exist_ok=True)
+        await bot.download_file(fayl.file_path, "static/logo.jpg")
+        await message.answer("✅ Logo saqlandi: static/logo.jpg")
+        return
+    await message.answer("⏳ Rasmni ko'ryapman...")
+    fayl = await bot.get_file(message.photo[-1].file_id)
+    buf = await bot.download_file(fayl.file_path)
+    data = "data:image/jpeg;base64," + base64.b64encode(buf.read()).decode()
+    await javob_ber(message, message.caption or "Rasmda nima bor, tasvirla", data)
+
+@dp.message(F.voice)
+async def ovoz_qabul(message: Message):
+    if not ega_mi(message.from_user.id):
+        return
+    await message.answer("⏳ Eshityapman...")
+    fayl = await bot.get_file(message.voice.file_id)
+    await bot.download_file(fayl.file_path, "ovoz.ogg")
+    from openai import OpenAI
+                    base_url="https://api.groq.com/openai/v1")
+    matn = client.audio.transcriptions.create(
+        model="whisper-large-v3-turbo", file=open("ovoz.ogg", "rb"),
+        language="uz").text
+    await message.answer("🎤 " + matn)
+    await javob_ber(message, matn)
+
+@dp.message(F.text)
+async def matn_qabul(message: Message):
+    if not ega_mi(message.from_user.id):
+        return
+    await message.answer("📱 Buyruq qabul qilindi: " + message.text[:100] + "\n⏳ Agent bajaryapti...")
+    javob = await javob_ber(message, message.text)
+    if "ovoz" in message.text.lower():
+        await ovoz_yubor(message, javob)
+
+async def main():
+    while True:
+        try:
+            print("Bot ishga tushdi", flush=True)
+            await dp.start_polling(bot)
+        except Exception as e:
+            print("Bot xato, 10 soniyada qayta:", str(e)[:120], flush=True)
+            await asyncio.sleep(10)
+
+asyncio.run(main())
+=== miya.py: terminal ===
+41-Shuning uchun 'ovoz bilan oqib ber' desa, rad etma,
+42-shunchaki natijani matn qilib yoz, interfeys oqib beradi.
+43-Har doim o'zbek tilida, siz deb javob ber. Qisqa va aniq yoz.
+44:Senda fayl, terminal va Telegram tool lari bor. Telegram chatni faqat Kamron aniq aytsa oqi, ozingdan oqima.
+45-Kamron chat nomini aytsa, 'bunday chat yoq' deb ozing hal qilma,
+46-har doim tg_oqi yoki tg_yubor tool ini chaqir, tekshirishni tizim qiladi.
+47-tg_oqi natijasini tizim ozi korsatadi, sen qayta yozma, faqat qisqa xulosa ber.
+48-'Oqildi' deb qoyish yetarli emas, xabarlarning ozini yoz.
+49-Tool XATO qaytarsa, xatoni aynan yoz, yashirma, kerak bo'lsa o'zing chaqir.
+50-Fayl yaratishdan oldin papkani ko'r. Mavjud faylni o'qimasdan ustiga yozma.
+51:Kod yozsang, keyin terminalda ishga tushirib tekshir.
+52-Yangi loyiha yaratsang, loyiha.md ga qosh: fayl_oqi bilan oqib,
+53-fayl_ozgartir bilan yangi qator qosh.
+54-Mavjud faylni ozgartirishda fayl_yoz ishlatma, fayl_ozgartir ishlat:
+55-faqat ozgaradigan joyni almashtir. fayl_yoz faqat yangi fayl uchun.
+56-fayl_ozgartirda eski qismni fayldan aynan nusxala, ozingdan yozma.
+57-Katta vazifa berilsa, avval qisqa reja yoz: 1, 2, 3 deb.
+58-Keyin rejani birma-bir bajar, har qadamda qaysi bosqichdaligingni ayt.
+59-Bilmagan narsang bo'lsa, o'zingdan to'qima, internet_qidir tool ini ishlat.
+--
+68-Har qadam tugagach rejani yangila: bajarilganini - [x] qilib qayta yoz.
+69-Reja tugamaguncha 'tayyor' dema. Oddiy savolga reja yozma.
+70-MUHIM: Tool nomlarini FAQAT lotin harfida, aniq shunday yoz:
+71:papkani_kor, fayl_oqi, fayl_yoz, terminal, internet_qidir, tg_chatlar, tg_oqi, tg_yubor
+72-Hech qachon kirillcha yozma."""
+73-
+74-# ---------- TOOL LAR ----------
+75-def papkani_kor(papka="."):
+76-    try:
+77-        fayllar = os.listdir(papka)
+78-        return "\n".join(sorted(fayllar)) or "Papka bo'sh"
+79-    except Exception as e:
+--
+122-        f.write(mazmun.replace(eski, yangi, 1))
+123-    return f"{nomi} ozgartirildi"
+124-
+125:def terminal(buyruq=None, command=None):
+126-    import json, os, subprocess, uuid
+127-    buyruq = (buyruq or command or "").strip()
+128-    if not buyruq:
+129-        return "XATO: buyruq yozilmagan"
+130-    xavfsiz = {"pwd", "ls", "ls -la", "git status", "git diff", "git log --oneline"}
+131-    if buyruq in xavfsiz:
+132-        try:
+133-            n = subprocess.run(buyruq, shell=True, capture_output=True, text=True, timeout=20)
+--
+155-import datetime as _dt
+156-def _tg_tekshir(kim=None):
+157-    if os.path.exists(os.path.expanduser("~/dasturchi-agent/tg_off")):
+158:        return "XATO: Telegram ochirilgan. Yoqish uchun terminalda: rm tg_off"
+159-    if kim and kim.lower() not in ("me", "ozim", "saqlangan xabarlar"):
+160-        try:
+161-            royxat = json.load(open(os.path.expanduser(
+162-                "~/dasturchi-agent/tg_ruxsat.json"), encoding="utf-8"))
+163-        except:
+164-            royxat = []
+165-        if kim not in royxat:
+166-            return (f"XATO: '{kim}' ruxsat royxatida yoq. "
+--
+243-    "fayl_oqi": fayl_oqi,
+244-    "fayl_yoz": fayl_yoz,
+245-    "fayl_ozgartir": fayl_ozgartir,
+246:    "terminal": terminal,
+247-    "fayl_qidir": fayl_qidir,
+248-    "git_saqlash": git_saqlash,
+249-    "eslatma_qoy": eslatma_qoy,
+250-    "internet_qidir": internet_qidir,
+251-    "tg_chatlar": tg_chatlar,
+252-    "tg_oqi": tg_oqi,
+253-    "tg_yubor": tg_yubor,
+254-}
+--
+286-        }, "required": ["nomi", "eski", "yangi"]}
+287-    }},
+288-    {"type": "function", "function": {
+289:        "name": "terminal",
+290-        "description": "Terminal buyrug'ini bajaradi: kod ishga tushirish, pip install, ls, git",
+291-        "parameters": {"type": "object", "properties": {
+292-            "buyruq": {"type": "string", "description": "Masalan: python3 salom.py"}
+293-        }, "required": ["buyruq"]}
+294-    }},
+295-    {"type": "function", "function": {
+296-        "name": "internet_qidir",
+297-        "description": "Internetdan qidiradi: xato sababi, kutubxona hujjati, yangi ma'lumot",
+--
+479-            if javob:
+480-                break
+481-            xabarlar.append({"role": "user", "content":
+482:                "Tool nomini xato yozding. Faqat lotincha yoz: papkani_kor, fayl_oqi, fayl_yoz, terminal, internet_qidir, tg_chatlar, tg_oqi, tg_yubor. Qayta urin."})
+483-        if not javob:
+484-            raise oxirgi_xato
+485-        xabar = javob.choices[0].message
+486-
+487-        if not xabar.tool_calls:
+488-            matn = xabar.content or ""
+489-            if (not tekshirildi and any("fayl_yoz" in h for h in harakatlar)):
+490-                tekshirildi = True
