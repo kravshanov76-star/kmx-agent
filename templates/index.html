@@ -818,7 +818,10 @@ async function gapir(matn) {
 let jonli = false;
 function jonliRejim() {
   jonli = !jonli;
-  document.getElementById('jonli').style.background = jonli ? '#0a5c2e' : '#0f2242';
+  // jonli holat
+  const jt = document.getElementById('jonli');
+  jt.style.background = jonli ? '#0a5c2e' : '#0f2242';
+  jt.textContent = jonli ? '🟢 Jonli: yoqilgan' : '🎙 Jonli';
   if (jonli) { ovozYoniq = true; eshit(); }
   else speechSynthesis.cancel();
 }
@@ -867,7 +870,7 @@ async function yubor() {
   try {
     const javob = await fetch('/api/oqim', {method:'POST',
       headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({savol: savol || 'Rasmda nima bor, tasvirla', rasm: rasmData})});
+      body: JSON.stringify({savol: (jonli ? savol + ' [jonli rejim: qisqa, 2-3 gap bilan javob ber]' : savol) || 'Rasmda nima bor, tasvirla', rasm: rasmData})});
     rasmData = ''; document.getElementById('rasmTugma').style.background = '#0f2242';
     const oqivchi = javob.body.getReader();
     const dekoder = new TextDecoder();

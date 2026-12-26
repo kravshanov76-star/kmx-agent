@@ -444,6 +444,14 @@ def sorash(tarix, oqim=None):
     TOXTATLAR[_tid] = False
     from datetime import datetime
     tizim = SYSTEM + f"\nHozirgi vaqt: {datetime.now():%Y-%m-%d %H:%M}"
+    if os.path.exists("xulosa.json"):
+        try:
+            import json as _json
+            _xulosalar = _json.load(open("xulosa.json"))[-15:]
+            tizim += "\n\nOldingi suhbatlardan eslab qolganlaring:\n" + "\n".join(
+                f"- [{x['sana']}] {x['savol']} -> {x['javob']}" for x in _xulosalar)
+        except Exception:
+            pass
     if os.path.exists("loyiha.md"):
         tizim += "\n\nLoyiha haqida eslab qolganlaring:\n" + open("loyiha.md", encoding="utf-8").read()[:3000]
     if len(tarix) > 24:

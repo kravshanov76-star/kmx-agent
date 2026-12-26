@@ -64,6 +64,8 @@ PAROL = os.getenv("AGENT_PAROL", "")
 @app.before_request
 def tekshir():
     qayta_yukla()
+    if request.remote_addr in ("127.0.0.1", "::1"):
+        return
     if not PAROL:
         return
     if request.path == "/kirish":
@@ -161,6 +163,16 @@ def api_oqim():
         try:
             javob = sorash(tarix, oqim=lambda tur, matn: navbat.put((tur, matn)))
             tarix.append({"role": "assistant", "content": javob})
+            try:
+                from datetime import datetime as _dt
+                _yol = os.path.expanduser("~/dasturchi-agent/xulosa.json")
+                _royxat = json.load(open(_yol)) if os.path.exists(_yol) else []
+                _royxat.append({"sana": f"{_dt.now():%m-%d %H:%M}",
+                                "savol": savol[:120],
+                                "javob": javob.split("\n\n")[-1][:160]})
+                json.dump(_royxat[-200:], open(_yol, "w"), ensure_ascii=False)
+            except Exception:
+                pass
             saqlash()
         except Exception as e:
             navbat.put(("xato", str(e)))
