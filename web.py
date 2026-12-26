@@ -25,9 +25,22 @@ def joriy_chat():
     return chatlar[-1]
 
 def saqlash():
+    fayl_vaqti[0] = __import__('time').time()
     json.dump(chatlar, open(CHATLAR_FAYL, "w", encoding="utf-8"), ensure_ascii=False)
 
 tarix = joriy_chat()["tarix"]
+fayl_vaqti = [0]
+def qayta_yukla():
+    global chatlar, joriy_id, tarix
+    try:
+        vaqt = os.path.getmtime(CHATLAR_FAYL)
+        if vaqt != fayl_vaqti[0]:
+            fayl_vaqti[0] = vaqt
+            chatlar = json.load(open(CHATLAR_FAYL, encoding="utf-8"))
+            joriy_id = chatlar[-1]["id"]
+            tarix = joriy_chat()["tarix"]
+    except Exception:
+        pass
 
 # Ruxsat: agent so'raydi, sayt javob beradi
 kutilayotgan = {}
@@ -50,6 +63,7 @@ PAROL = os.getenv("AGENT_PAROL", "")
 
 @app.before_request
 def tekshir():
+    qayta_yukla()
     if not PAROL:
         return
     if request.path == "/kirish":

@@ -386,7 +386,8 @@ def _matn_qil(xabarlar):
 def sorash(tarix, oqim=None):
     global TOXTAT
     TOXTAT = False
-    tizim = SYSTEM
+    from datetime import datetime
+    tizim = SYSTEM + f"\nHozirgi vaqt: {datetime.now():%Y-%m-%d %H:%M}"
     if os.path.exists("loyiha.md"):
         tizim += "\n\nLoyiha haqida eslab qolganlaring:\n" + open("loyiha.md", encoding="utf-8").read()[:3000]
     xabarlar = [{"role": "system", "content": tizim}] + tarix

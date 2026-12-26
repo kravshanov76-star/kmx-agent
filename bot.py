@@ -6,11 +6,20 @@ for qator in open(".env", encoding="utf-8"):
         os.environ.setdefault(k, v)
 
 from aiogram import Bot, Dispatcher, F
-from aiogram.types import Message
+from aiogram.types import Message, ReplyKeyboardMarkup, KeyboardButton
 import miya
 
 bot = Bot(os.environ["TG_BOT_TOKEN"])
 dp = Dispatcher()
+def chatlar_yukla():
+    try:
+        return json.load(open("chatlar.json", encoding="utf-8"))
+    except Exception:
+        return [{"id": 1, "nom": "Bot chat", "tarix": []}]
+
+def chatlar_saqlash(chatlar):
+    json.dump(chatlar, open("chatlar.json", "w", encoding="utf-8"), ensure_ascii=False)
+
 tarix = []
 EGA_FAYL = "bot_ega.json"
 
@@ -21,6 +30,11 @@ def ega_mi(user_id):
     return True
 
 async def javob_ber(message, savol, rasm=""):
+    global tarix
+    try:
+        tarix = json.load(open("bot_chat.json", encoding="utf-8"))
+    except Exception:
+        tarix = []
     if rasm:
         tarix.append({"role": "user", "content": [
             {"type": "text", "text": savol},
@@ -35,13 +49,72 @@ async def javob_ber(message, savol, rasm=""):
             return "XATO: " + str(e)[:300]
     javob = await asyncio.get_event_loop().run_in_executor(None, ishla)
     tarix.append({"role": "assistant", "content": javob})
-    yakun = "\n".join(harakatlar[-4:] + [javob])[:4000]
+    json.dump(tarix, open("bot_chat.json", "w", encoding="utf-8"), ensure_ascii=False)
+    try:
+        chatlar = chatlar_yukla()
+        bot_chat = next((c for c in chatlar if c["nom"] == "📱 Bot buyruqlari"), None)
+        if bot_chat is None:
+            bot_chat = {"id": max(c["id"] for c in chatlar) + 1, "nom": "📱 Bot buyruqlari", "tarix": []}
+            chatlar.append(bot_chat)
+        bot_chat["tarix"] = tarix[-50:]
+        chatlar_saqlash(chatlar)
+    except Exception:
+        pass
+    yakun = "\n".join(["✅ Bajarildi"] + harakatlar[-4:] + [javob])[:4000]
     await message.answer(yakun)
+    return javob
+
+async def ovoz_yubor(message, matn):
+    import edge_tts, re
+    from aiogram.types import FSInputFile
+    toza = re.sub(r"[*#`]", "", matn)[:500]
+    await edge_tts.Communicate(toza, "uz-UZ-MadinaNeural", rate="+15%").save("javob.mp3")
+    await message.answer_voice(FSInputFile("javob.mp3"))
+
+MENYU = ReplyKeyboardMarkup(keyboard=[
+    [KeyboardButton(text="📁 Loyihalar"), KeyboardButton(text="📊 Holat")],
+    [KeyboardButton(text="🆕 Yangi chat"), KeyboardButton(text="⏰ Eslatma")],
+    [KeyboardButton(text="🤖 Agentga buyruq"), KeyboardButton(text="📂 Fayllar")],
+    [KeyboardButton(text="💾 GitHubga saqlash"), KeyboardButton(text="🔄 Qayta yoqish")],
+], resize_keyboard=True)
+
+@dp.message(F.text.in_({"📁 Loyihalar", "📊 Holat", "🆕 Yangi chat", "⏰ Eslatma", "🤖 Agentga buyruq", "📂 Fayllar", "💾 GitHubga saqlash", "🔄 Qayta yoqish"}))
+async def tugma(message: Message):
+    if not ega_mi(message.from_user.id):
+        return
+    if message.text == "📁 Loyihalar":
+        await message.answer("📁 Loyihalar:\n2048 - 8000\nXarajat - 8001\nYangilik - 8002\nParol - 8003\nLoyihalar sahifasi - 8004", reply_markup=MENYU)
+    elif message.text == "📊 Holat":
+        import subprocess
+        qatorlar = []
+        for port, nom in [(5000, "Agent"), (8000, "2048"), (8001, "Xarajat"), (8002, "Yangilik"), (8003, "Parol"), (8004, "Loyihalar")]:
+            r = subprocess.run(["curl", "-s", "-o", "/dev/null", "-w", "%{http_code}",
+                                f"http://127.0.0.1:{port}"], capture_output=True, text=True)
+            qatorlar.append(("✅ " if r.stdout in ("200", "302") else "❌ ") + nom)
+        await message.answer("📊 Holat:\n" + "\n".join(qatorlar), reply_markup=MENYU)
+    elif message.text == "🆕 Yangi chat":
+        json.dump([], open("bot_chat.json", "w"))
+        await message.answer("🆕 Yangi chat boshlandi", reply_markup=MENYU)
+    elif message.text == "🤖 Agentga buyruq":
+        await message.answer("🤖 Buyruqni yozing, agent reja tuzib bajaradi. Masalan: xarajatga grafik qosh", reply_markup=MENYU)
+    elif message.text == "📂 Fayllar":
+        import subprocess
+        natija = subprocess.run(["ls", "-1"], capture_output=True, text=True).stdout
+        await message.answer("📂 Papkadagi fayllar:\n" + natija[:3000], reply_markup=MENYU)
+    elif message.text == "💾 GitHubga saqlash":
+        await message.answer("⏳ Saqlayapman...")
+        await javob_ber(message, "GitHubga saqla, xabar: botdan saqlandi")
+    elif message.text == "🔄 Qayta yoqish":
+        import subprocess
+        await message.answer("🔄 Qayta yoqyapman, 5 soniyada tayyor", reply_markup=MENYU)
+        subprocess.Popen(["bash", "-c", "sleep 1; ./boshlash.sh"])
+    elif message.text == "⏰ Eslatma":
+        await message.answer("⏰ Shunday yozing: 10 daqiqadan keyin suv ichishni eslat", reply_markup=MENYU)
 
 @dp.message(F.text == "/start")
 async def start(message: Message):
     if ega_mi(message.from_user.id):
-        await message.answer("KMX Agent tayyor. Yozing, rasm yoki ovoz yuboring.")
+        await message.answer("KMX Agent tayyor. Yozing, rasm yoki ovoz yuboring.", reply_markup=MENYU)
     else:
         await message.answer("Bu bot faqat egasiga ishlaydi.")
 
@@ -75,8 +148,10 @@ async def ovoz_qabul(message: Message):
 async def matn_qabul(message: Message):
     if not ega_mi(message.from_user.id):
         return
-    await message.answer("⏳ Bajarayapman...")
-    await javob_ber(message, message.text)
+    await message.answer("📱 Buyruq qabul qilindi: " + message.text[:100] + "\n⏳ Agent bajaryapti...")
+    javob = await javob_ber(message, message.text)
+    if "ovoz" in message.text.lower():
+        await ovoz_yubor(message, javob)
 
 async def main():
     print("Bot ishga tushdi")
