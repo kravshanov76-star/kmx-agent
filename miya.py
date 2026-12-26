@@ -123,22 +123,21 @@ def fayl_ozgartir(nomi, eski, yangi):
     return f"{nomi} ozgartirildi"
 
 def terminal(buyruq=None, command=None):
-    buyruq = buyruq or command or ''
-    if not buyruq.strip(): return 'XATO: buyruq yozilmagan'
-    xavfli = ["rm -rf", "sudo", "mkfs", "dd ", "shutdown", "reboot"]
-    if any(x in buyruq for x in xavfli):
-        return "XATO: bu buyruq taqiqlangan"
-    try:
-        natija = subprocess.run(
-            buyruq, shell=True, capture_output=True,
-            text=True, timeout=20
-        )
-        chiqish = (natija.stdout + natija.stderr).strip()
-        return chiqish[:4000] or "Buyruq bajarildi, chiqish yo'q"
-    except subprocess.TimeoutExpired:
-        return "XATO: buyruq 20 soniyadan ko'p ishladi, to'xtatildi"
-    except Exception as e:
-        return f"XATO: {e}"
+    import json, os, subprocess, uuid
+    buyruq = (buyruq or command or "").strip()
+    if not buyruq:
+        return "XATO: buyruq yozilmagan"
+    xavfsiz = {"pwd", "ls", "ls -la", "git status", "git diff", "git log --oneline"}
+    if buyruq in xavfsiz:
+        try:
+            n = subprocess.run(buyruq, shell=True, capture_output=True, text=True, timeout=20)
+        except subprocess.TimeoutExpired:
+            return "XATO: 20 soniyada tugamadi"
+        return (n.stdout + n.stderr)[-4000:] or "Bajarildi"
+    kod = uuid.uuid4().hex[:8]
+    with open(os.path.expanduser("~/.kmx_" + kod), "w") as f:
+        json.dump({"buyruq": buyruq, "papka": os.getcwd()}, f)
+    return f"TASDIQ KERAK. Terminalda: python3 tasdiqla.py {kod}"
 
 def internet_qidir(sorov):
     try:
