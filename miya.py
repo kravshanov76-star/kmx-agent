@@ -216,6 +216,18 @@ def fayl_qidir(sorov, papka="."):
     qatorlar = natija.stdout.strip().split("\n")[:40]
     return "\n".join(qatorlar) if qatorlar and qatorlar[0] else "Topilmadi"
 
+def git_saqlash(xabar="Yangilanish"):
+    import subprocess
+    subprocess.run(["git", "add", "-A"], capture_output=True)
+    holat = subprocess.run(["git", "status", "--porcelain"],
+                           capture_output=True, text=True)
+    if not holat.stdout.strip():
+        return "Ozgarish yoq, saqlash kerak emas"
+    subprocess.run(["git", "-c", "user.name=KMX", "-c", "user.email=kmx@local",
+                    "commit", "-q", "-m", xabar], capture_output=True)
+    push = subprocess.run(["git", "push", "-q"], capture_output=True, text=True, timeout=60)
+    return "GitHubga saqlandi: " + xabar if push.returncode == 0 else "Commit boldi, push xato: " + push.stderr[-200:]
+
 FUNKSIYALAR = {
     "papkani_kor": papkani_kor,
     "fayl_oqi": fayl_oqi,
@@ -223,6 +235,7 @@ FUNKSIYALAR = {
     "fayl_ozgartir": fayl_ozgartir,
     "terminal": terminal,
     "fayl_qidir": fayl_qidir,
+    "git_saqlash": git_saqlash,
     "internet_qidir": internet_qidir,
     "tg_chatlar": tg_chatlar,
     "tg_oqi": tg_oqi,
@@ -282,6 +295,13 @@ TOOLS = [
             "sorov": {"type": "string", "description": "Qidiriladigan matn"},
             "papka": {"type": "string", "description": "Qaysi papkada, odatda ."}
         }, "required": ["sorov"]}
+    }},
+    {"type": "function", "function": {
+        "name": "git_saqlash",
+        "description": "Katta ish tugagach kodni GitHubga saqlaydi. Faqat Kamron aytsa yoki katta loyiha tugasa",
+        "parameters": {"type": "object", "properties": {
+            "xabar": {"type": "string", "description": "Nima ozgargani, qisqa"}
+        }, "required": ["xabar"]}
     }},
     {"type": "function", "function": {
         "name": "tg_chatlar",
