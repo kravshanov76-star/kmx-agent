@@ -244,12 +244,28 @@ def eslatma_qoy(matn, daqiqa):
     json.dump(royxat, open(fayl, "w"))
     return f"Eslatma qoyildi: {daqiqa} daqiqadan keyin - {matn}"
 
+def sayt_kor(url):
+    import subprocess
+    os.makedirs("static", exist_ok=True)
+    yol = "static/skrinshot.png"
+    try:
+        subprocess.run(["google-chrome", "--headless", "--disable-gpu",
+                        "--no-sandbox", "--window-size=1280,900",
+                        f"--screenshot={yol}", url],
+                       capture_output=True, timeout=40)
+    except Exception as e:
+        return f"XATO: {e}"
+    if os.path.exists(yol):
+        return f"SKRINSHOT:{yol}"
+    return "XATO: skrinshot olinmadi, sayt ishlamayotgan bolishi mumkin"
+
 FUNKSIYALAR = {
     "papkani_kor": papkani_kor,
     "fayl_oqi": fayl_oqi,
     "fayl_yoz": fayl_yoz,
     "fayl_ozgartir": fayl_ozgartir,
     "terminal": terminal,
+    "sayt_kor": sayt_kor,
     "fayl_qidir": fayl_qidir,
     "git_saqlash": git_saqlash,
     "eslatma_qoy": eslatma_qoy,
@@ -312,6 +328,13 @@ TOOLS = [
             "sorov": {"type": "string", "description": "Qidiriladigan matn"},
             "papka": {"type": "string", "description": "Qaysi papkada, odatda ."}
         }, "required": ["sorov"]}
+    }},
+    {"type": "function", "function": {
+        "name": "sayt_kor",
+        "description": "Saytni brauzerda ochib skrinshot oladi va koradi. Sayt yozgach yoki tekshirish kerak bolsa ishlat: http://127.0.0.1:8000 kabi",
+        "parameters": {"type": "object", "properties": {
+            "url": {"type": "string", "description": "Sayt manzili"}
+        }, "required": ["url"]}
     }},
     {"type": "function", "function": {
         "name": "git_saqlash",
@@ -380,6 +403,7 @@ def _boshqa_tekshir(xabarlar):
     return ""
 
 TOXTAT = False
+TOXTATLAR = {}
 
 def _matn_qil(xabarlar):
     natija = []
@@ -415,8 +439,9 @@ def kontekst_qisqartir(tarix):
             {"role": "assistant", "content": "Tushundim, eslab qoldim."}] + yangi
 
 def sorash(tarix, oqim=None):
-    global TOXTAT
-    TOXTAT = False
+    import threading as _th
+    _tid = _th.get_ident()
+    TOXTATLAR[_tid] = False
     from datetime import datetime
     tizim = SYSTEM + f"\nHozirgi vaqt: {datetime.now():%Y-%m-%d %H:%M}"
     if os.path.exists("loyiha.md"):
@@ -432,7 +457,7 @@ def sorash(tarix, oqim=None):
     bajarilganlar = set()
 
     for _ in range(8):
-        if TOXTAT:
+        if TOXTATLAR.get(_tid):
             return 'Toxtatildi.'
         javob = None
         oxirgi_xato = None
@@ -572,5 +597,12 @@ def sorash(tarix, oqim=None):
                 "tool_call_id": chaqiruv.id,
                 "content": str(natija)[:20000]
             })
+            if str(natija).startswith("SKRINSHOT:"):
+                import base64 as _b64
+                _yol = str(natija).split(":", 1)[1]
+                _data = _b64.b64encode(open(_yol, "rb").read()).decode()
+                xabarlar.append({"role": "user", "content": [
+                    {"type": "text", "text": "Mana skrinshot. Dizaynni tekshir, xato bolsa tuzat."},
+                    {"type": "image_url", "image_url": {"url": "data:image/png;base64," + _data}}]})
 
     return "Juda ko'p qadam bo'lib ketdi, qayta urinib ko'ring."

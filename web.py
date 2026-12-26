@@ -181,7 +181,8 @@ def api_oqim():
 @app.route("/api/toxtat", methods=["POST"])
 def api_toxtat():
     import miya
-    miya.TOXTAT = True
+    for _k in list(miya.TOXTATLAR):
+        miya.TOXTATLAR[_k] = True
     return jsonify({"ok": True})
 
 @app.route("/api/model", methods=["POST"])
