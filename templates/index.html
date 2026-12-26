@@ -181,10 +181,48 @@ select{border:1px solid #1c2f42!important}
 .chat span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chat button{background:none;border:none;cursor:pointer;opacity:.5}
 .chat button:hover{opacity:1}
+#faylPanel{width:420px;background:#17212b;border-left:1px solid #0b1118;
+  display:none;flex-direction:column;flex-shrink:0}
+#faylPanel.ochiq{display:flex}
+#faylPanelSarlavha{display:flex;justify-content:space-between;align-items:center;
+  padding:16px 18px;border-bottom:1px solid #0b1118;font-weight:700}
+#faylPanelSarlavha button{background:none;border:none;color:#7f91a4;
+  font-size:18px;cursor:pointer}
+#faylPanelKod{flex:1;overflow:auto;padding:16px 18px;font-size:13px;
+  line-height:1.55;white-space:pre-wrap;word-break:break-word;color:#c8e6c9;
+  font-family:ui-monospace,monospace}
+@media(max-width:1100px){ #faylPanel{position:fixed;right:0;top:0;bottom:0;z-index:30;width:92%} }
 </style>
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js">async function undoQil() {
+  const j = await (await fetch('/api/undo', {method:'POST'})).json();
+  qosh(j.xabar, 'agent');
+  fayllarniYukla();
+}
+// atFayl: @ yozilsa fayl tanlash
+kiritish.addEventListener('input', () => {
+  const matn = kiritish.value;
+  const mos = matn.match(/@([\w.-]*)$/);
+  const joy = document.getElementById('royxat');
+  if (!mos) { joy.style.display = 'none'; return; }
+  const qidiruv = mos[1].toLowerCase();
+  const topilgan = barchaFayllar.filter(f => f.toLowerCase().includes(qidiruv)).slice(0, 8);
+  if (!topilgan.length) { joy.style.display = 'none'; return; }
+  joy.innerHTML = '';
+  topilgan.forEach(f => {
+    const d = document.createElement('div');
+    d.textContent = '📄 ' + f;
+    d.onclick = () => {
+      kiritish.value = matn.replace(/@([\w.-]*)$/, '@' + f + ' ');
+      joy.style.display = 'none';
+      kiritish.focus();
+    };
+    joy.appendChild(d);
+  });
+  joy.style.display = 'block';
+});
+</script>
 <style>
 .kodblok { background:#050a14; border:1px solid #16406e; border-radius:12px;
            margin:10px 0; overflow:hidden; }
@@ -317,6 +355,7 @@ select{border:1px solid #1c2f42!important}
   <div id="suhbat"></div>
   <div id="past">
     <div id="tez">
+      <div class="chip" onclick="undoQil()">↩ Qaytarish</div>
       <div class="chip" id="ovozChip" onclick="ovozAlmashtir()">🔇 Ovoz: ochiq</div>
       
       <div class="chip" onclick="tez('Loyihadagi asosiy faylni topib ishga tushir, natijasini ayt')">▶️ Ishga tushir</div>
@@ -393,6 +432,11 @@ select{border:1px solid #1c2f42!important}
   <div class="quti"><div class="nom">LOYIHA</div><div id="panelLoyiha">-</div></div>
   <div class="quti"><div class="nom">TELEGRAM BOT</div><div id="panelBot">-</div></div>
   <div class="quti"><div class="nom">VAZIFA</div><div id="panelVazifa">Kutilmoqda</div></div>
+</div>
+<div id="faylPanel">
+  <div id="faylPanelSarlavha"><span id="faylPanelNom">Fayl</span>
+  <button onclick="document.getElementById('faylPanel').classList.remove('ochiq')">✕</button></div>
+  <div id="faylPanelKod"></div>
 </div>
 <script>
 const suhbat = document.getElementById('suhbat');
@@ -665,12 +709,22 @@ async function daraxtYukla(papka, joy, daraja) {
 
 async function faylKor(nomi) {
   const j = await (await fetch('/api/fayl?nomi=' + encodeURIComponent(nomi))).json();
-  oynaOch('📄 ' + nomi, j.mazmun, false);
+  document.getElementById('faylPanelNom').textContent = '📄 ' + nomi;
+  document.getElementById('faylPanelKod').textContent = j.mazmun;
+  document.getElementById('faylPanel').classList.add('ochiq');
 }
 
 function oynaOch(sarlavha, kod, ruxsatmi) {
   document.getElementById('oynaSarlavha').textContent = sarlavha;
-  document.getElementById('kod').textContent = kod;
+  // diff rang
+  const kodEl = document.getElementById('kod');
+  kodEl.innerHTML = kod.split('\n').map(q => {
+    const toza = q.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+    if (q.startsWith('+') && !q.startsWith('+++')) return '<span style="color:#3fb950;background:#3fb95018;display:block">' + toza + '</span>';
+    if (q.startsWith('-') && !q.startsWith('---')) return '<span style="color:#f85149;background:#f8514918;display:block">' + toza + '</span>';
+    if (q.startsWith('@@')) return '<span style="color:#58a6ff;display:block">' + toza + '</span>';
+    return '<span style="display:block">' + toza + '</span>';
+  }).join('');
   document.getElementById('oynaTugmalar').style.display = ruxsatmi ? 'flex' : 'none';
   document.getElementById('fon').style.display = 'flex';
   if (!ruxsatmi) document.getElementById('fon').onclick = e => {

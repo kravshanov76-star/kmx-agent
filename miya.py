@@ -86,8 +86,16 @@ def fayl_oqi(nomi):
     except Exception as e:
         return f"XATO: {e}"
 
+def diff_matn(nomi, yangi):
+    import difflib
+    eski = open(nomi, encoding="utf-8").read() if os.path.exists(nomi) else ""
+    qatorlar = list(difflib.unified_diff(
+        eski.splitlines(), yangi.splitlines(),
+        fromfile="eski", tofile="yangi", lineterm="", n=2))
+    return "\n".join(qatorlar[:120]) or "(ozgarish yoq)"
+
 def fayl_yoz(nomi, mazmuni):
-    if RUXSAT and not RUXSAT(nomi, mazmuni):
+    if RUXSAT and not RUXSAT(nomi, diff_matn(nomi, mazmuni)):
         return "Foydalanuvchi ruxsat bermadi, fayl yozilmadi"
     try:
         if os.path.exists(nomi):
@@ -113,7 +121,7 @@ def fayl_ozgartir(nomi, eski, yangi):
         return "XATO: eski qism faylda topilmadi. fayl_oqi bilan oqib, aynan nusxalab yoz"
     if soni > 1:
         return f"XATO: eski qism {soni} joyda bor, aniqroq qilib uzunroq yoz"
-    if RUXSAT and not RUXSAT(nomi, mazmun.replace(eski, yangi, 1)):
+    if RUXSAT and not RUXSAT(nomi, diff_matn(nomi, mazmun.replace(eski, yangi, 1))):
         return "Foydalanuvchi ruxsat bermadi, ozgartirilmadi"
     zaxira_yol = os.path.join('.zaxira', nomi)
     os.makedirs(os.path.dirname(zaxira_yol) or '.zaxira', exist_ok=True)
@@ -503,6 +511,10 @@ def sorash(tarix, oqim=None):
                     "Kamchilik topsang, fayl_yoz bilan toliq tuzat, keyin yana oqib tekshir. "
                     "Hammasi joyida bolsa, qisqa qilib nima qilinganini ayt."})
                 continue
+            # token taxmin
+            if oqim:
+                jami_belgi = sum(len(str(x.get("content", ""))) for x in xabarlar)
+                oqim("harakat", f"📊 Taxminan {jami_belgi // 4} token ishlatildi")
             if harakatlar:
                 return "\n".join(harakatlar) + "\n\n" + matn
             return matn
@@ -532,8 +544,17 @@ def sorash(tarix, oqim=None):
                     import subprocess as _sp
                     _t = _sp.run(["python3", "-m", "py_compile", arglar["nomi"]],
                                  capture_output=True, text=True)
-                    natija = str(natija) + ("\n[avto_tekshiruv: kod togri]" if _t.returncode == 0
-                                            else "\n[avto_tekshiruv XATO: " + _t.stderr[-500:] + " Tuzat!]")
+                    if _t.returncode == 0:
+                        natija = str(natija) + "\n[avto_tekshiruv: kod togri]"
+                        # avto_test: mos test fayli bolsa ishga tushir
+                        import os as _os
+                        test_fayl = "test_" + _os.path.basename(arglar["nomi"])
+                        if _os.path.exists(test_fayl):
+                            _r = _sp.run(["python3", test_fayl], capture_output=True, text=True, timeout=30)
+                            natija += ("\n[avto_test O'TDI]" if _r.returncode == 0
+                                       else "\n[avto_test YIQILDI: " + (_r.stdout + _r.stderr)[-500:] + " Tuzat!]")
+                    else:
+                        natija = str(natija) + "\n[avto_tekshiruv XATO: " + _t.stderr[-500:] + " Tuzat!]"
             except Exception as e:
                 natija = f"XATO: {e}. Parametr nomlarini tekshirib qayta urin"
             harakat = f"🔧 {nomi}({arglar.get('nomi', arglar.get('buyruq', arglar.get('command', arglar.get('papka', ''))))})"

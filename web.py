@@ -228,6 +228,23 @@ def api_chat_ochir(chat_id):
     return jsonify({"ok": True})
 
 
+@app.route("/api/undo", methods=["POST"])
+def api_undo():
+    import shutil as _sh
+    eng_yangi = None
+    for ildiz, papkalar, fayllar in os.walk(".zaxira"):
+        for f in fayllar:
+            yol = os.path.join(ildiz, f)
+            vaqt = os.path.getmtime(yol)
+            if eng_yangi is None or vaqt > eng_yangi[0]:
+                eng_yangi = (vaqt, yol)
+    if not eng_yangi:
+        return jsonify({"ok": False, "xabar": "Qaytaradigan ozgarish yoq"})
+    asl = eng_yangi[1][len(".zaxira/"):]
+    _sh.copy(eng_yangi[1], asl)
+    os.remove(eng_yangi[1])
+    return jsonify({"ok": True, "xabar": f"Qaytarildi: {asl}"})
+
 @app.route("/api/holat")
 def api_holat():
     import os as _os
