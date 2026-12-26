@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Yangilik.uz</title>
+<style>
+body{margin:0;font-family:Arial,sans-serif;background:#111;color:#eee;}
+header{background:#222;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;}
+header h1{margin:0;font-size:24px;color:#0ff;cursor:pointer;}
+nav{display:flex;gap:15px;}
+nav a{color:#ccc;text-decoration:none;cursor:pointer;}
+nav a.active{color:#0ff;}
+#search{padding:5px;border:none;border-radius:4px;}
+.main{padding:20px;}
+.article{background:#222;margin-bottom:15px;padding:10px;border-radius:5px;display:flex;gap:10px;cursor:pointer;}
+.article img{width:120px;height:80px;object-fit:cover;border-radius:4px;}
+.article h2{margin:0;font-size:18px;color:#0ff;}
+.article p{margin:5px 0;color:#ccc;}
+.footer{padding:20px;background:#222;text-align:center;}
+#addForm{background:#222;padding:15px;border-radius:5px;margin-top:20px;}
+#addForm input, #addForm select, #addForm textarea{width:100%;margin:5px 0;padding:8px;border:none;border-radius:4px;background:#333;color:#fff;}
+#addForm button{background:#0ff;color:#111;padding:8px 12px;border:none;border-radius:4px;cursor:pointer;}
+.backBtn{background:#0ff;color:#111;padding:5px 10px;border:none;border-radius:4px;cursor:pointer;margin-bottom:10px;}
+@media(max-width:600px){header{flex-direction:column;align-items:flex-start;}
+nav{flex-wrap:wrap;gap:10px;}
+.article{flex-direction:column;align-items:center;}
+.article img{width:100%;height:auto;}
+}
+</style>
+</head>
+<body>
+<header>
+<h1>Yangilik.uz</h1>
+<nav id="categories">
+<a data-cat="Hammasi" class="active">Hammasi</a>
+<a data-cat="Ozbekiston">Ozbekiston</a>
+<a data-cat="Dunyo">Dunyo</a>
+<a data-cat="Sport">Sport</a>
+<a data-cat="Texnologiya">Texnologiya</a>
+<a data-cat="Iqtisod">Iqtisod</a>
+</nav>
+<input type="text" id="search" placeholder="Qidiruv...">
+</header>
+<div class="main" id="newsList"></div>
+<div class="footer">
+<button onclick="showAddForm()">Yangilik qo'shish</button>
+</div>
+<div id="addForm" style="display:none;">
+<h2>Yangilik qo'shish</h2>
+<input type="text" id="title" placeholder="Sarlavha">
+<select id="category">
+<option value="Ozbekiston">Ozbekiston</option>
+<option value="Dunyo">Dunyo</option>
+<option value="Sport">Sport</option>
+<option value="Texnologiya">Texnologiya</option>
+<option value="Iqtisod">Iqtisod</option>
+</select>
+<textarea id="content" placeholder="Matn"></textarea>
+<input type="text" id="image" placeholder="Rasm URL">
+<button onclick="addNews()">Qo'shish</button>
+<button onclick="hideAddForm()">Bekor qilish</button>
+</div>
+<script>
+let news = [];
+function loadNews(){
+ const stored = localStorage.getItem('news2');
+ if(stored) news = JSON.parse(stored);
+ else {
+ // 12 sample news
+ const cats=['Ozbekiston','Dunyo','Sport','Texnologiya','Iqtisod'];
+ for(let i=1;i<=12;i++){
+ const cat=cats[i%cats.length];
+ news.push({id:Date.now()+i,title:`Namuna Yangilik ${i}`,category:cat,content:`Bu ${i}-namuna matni.`,image:`https://picsum.photos/seed/${i}/200/150`,date:new Date().toLocaleDateString()});
+ }
+ }
+ render();
+}
+function save(){localStorage.setItem('news2',JSON.stringify(news));}
+function render(){
+ const list=document.getElementById('newsList');
+ list.innerHTML='';
+ const filterCat=document.querySelector('#categories a.active').dataset.cat;
+ const search=document.getElementById('search').value.toLowerCase();
+ const filtered=news.filter(n=> (filterCat==='Hammasi'||n.category===filterCat) && (n.title.toLowerCase().includes(search)||n.content.toLowerCase().includes(search)) );
+ filtered.forEach(n=>{
+ const el=document.createElement('div');
+ el.className='article';
+ el.innerHTML=`<img src="${n.image}" alt="img"><div><h2>${n.title}</h2><p>${n.content.substring(0,80)}...</p><small>${n.category} | ${n.date}</small><br><button onclick="deleteNews(${n.id});event.stopPropagation();">🗑️</button></div>`;
+ el.onclick=()=>openDetail(n);
+ list.appendChild(el);
+ });
+}
+function openDetail(item){
+ const body=document.body;
+ const overlay=document.createElement('div');
+ overlay.style.position='fixed';
+ overlay.style.top=0;overlay.style.left=0;overlay.style.width='100%';overlay.style.height='100%';overlay.style.background='rgba(0,0,0,0.9)';overlay.style.zIndex=1000;overlay.style.padding='20px';
+ overlay.innerHTML=`<button class='backBtn' onclick='document.body.removeChild(this.parentNode)'>Orqaga</button><h2>${item.title}</h2><img src='${item.image}' style='max-width:100%;'><p>${item.content}</p><small>${item.category} | ${item.date}</small>`;
+ body.appendChild(overlay);
+}
+function deleteNews(id){
+ news = news.filter(n=>n.id!==id);
+ save();render();
+}
+function showAddForm(){document.getElementById('addForm').style.display='block';}
+function hideAddForm(){document.getElementById('addForm').style.display='none';}
+function addNews(){
+ const title=document.getElementById('title').value;
+ const category=document.getElementById('category').value;
+ const content=document.getElementById('content').value;
+ const image=document.getElementById('image').value||'https://picsum.photos/200/150';
+ if(!title||!content){alert('Sarlavha va matn kerak');return;}
+ const newItem={id:Date.now(),title,category,content,image,date:new Date().toLocaleDateString()};
+ news.unshift(newItem);
+ save();render();hideAddForm();
+}
+// category filter
+document.querySelectorAll('#categories a').forEach(a=>{
+ a.onclick=()=>{document.querySelectorAll('#categories a').forEach(x=>x.classList.remove('active'));a.classList.add('active');render();};
+});
+document.getElementById('search').oninput=render;
+loadNews();
+</script>
+</body>
+</html>

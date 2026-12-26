@@ -1,0 +1,64 @@
+import os
+import json
+from groq import Groq
+from dotenv import load_dotenv
+
+load_dotenv()
+client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+MODEL = "openai/gpt-oss-120b"
+
+SYSTEM = """Sen Dasturchi Agentsan.
+Har doim o'zbek tilida, siz deb javob ber. Qisqa va aniq yoz.
+Senda fayl bilan ishlash tool lari bor, kerak bo'lsa o'zing chaqir.
+Fayl yaratishdan oldin papkani ko'r. Mavjud faylni o'qimasdan ustiga yozma."""
+
+# ---------- TOOL LAR ----------
+def papkani_kor(papka="."):
+    try:
+        fayllar = os.listdir(papka)
+        return "\n".join(sorted(fayllar)) or "Papka bo'sh"
+    except Exception as e:
+        return f"XATO: {e}"
+
+def fayl_oqi(nomi):
+    try:
+        with open(nomi, "r", encoding="utf-8") as f:
+            return f.read()[:8000]
+    except Exception as e:
+        return f"XATO: {e}"
+
+def fayl_yoz(nomi, mazmuni):
+    try:
+        papka = os.path.dirname(nomi)
+        if papka:
+            os.makedirs(papka, exist_ok=True)
+        with open(nomi, "w", encoding="utf-8") as f:
+            f.write(mazmuni)
+        return f"{nomi} yaratildi, {len(mazmuni)} belgi yozildi"
+    except Exception as e:
+        return f"XATO: {e}"
+
+FUNKSIYALAR = {
+    "papkani_kor": papkani_kor,
+    "fayl_oqi": fayl_oqi,
+    "fayl_yoz": fayl_yoz,
+}
+
+TOOLS = [
+    {"type": "function", "function": {
+        "name": "papkani_kor",
+        "description": "Papkadagi fayllar ro'yxatini oladi",
+        "parameters": {"type": "object", "properties": {
+            "papka": {"type": "string", "description": "Papka nomi, bo'sh bo'lsa hozirgi papka"}
+        }}
+    }},
+    {"type": "function", "function": {
+        "name": "fayl_oqi",
+        "description": "Fayl mazmunini o'qiydi",
+        "parameters": {"type": "object", "properties": {
+            "nomi": {"type": "string", "description": "Fayl nomi, masalan main.py"}
+        }, "required": ["nomi"]}
+    }},
+    {"type": "function", "function": {
+        "name": "fayl_yoz",
+        "description": "Yangi fayl yarat

@@ -1,0 +1,10 @@
+tg_sessiya.session
+.env
+venv/
+__pycache__/
+.zaxira/
+*.log
+chatlar.json
+patch*.py
+sinov_*.py
+groq_modellar.py

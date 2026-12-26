@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>⚡ KMX Agent</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',sans-serif; }
+body { background:#050a14; color:#c8f4ff; display:flex; height:100vh; overflow:hidden; }
+
+/* Chap panel */
+#chap { width:280px; background:#0a1628; border-right:1px solid #0f2a4a;
+        display:flex; flex-direction:column; padding:18px 14px; }
+#logo { font-size:22px; font-weight:800; color:#00d4ff; margin-bottom:4px; }
+#logo span { color:#fff; }
+#loyiha { font-size:11px; color:#5a8bb0; word-break:break-all; margin-bottom:14px; cursor:pointer; }
+#loyiha:hover { color:#00d4ff; }
+.sarlavha { font-size:11px; letter-spacing:2px; color:#5a8bb0; margin:14px 0 8px; }
+#fayllar { flex:1; overflow-y:auto; }
+.fayl { padding:8px 10px; border-radius:10px; cursor:pointer; font-size:14px;
+        white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.fayl:hover { background:#0f2242; }
+.tugma { background:#0f2242; color:#c8f4ff; border:1px solid #16406e;
+         padding:10px; border-radius:12px; cursor:pointer; font-size:14px;
+         margin-top:8px; width:100%; text-align:left; transition:.2s; }
+.tugma:hover { border-color:#00d4ff; color:#00d4ff; }
+
+/* Suhbat */
+#ong { flex:1; display:flex; flex-direction:column; }
+#suhbat { flex:1; overflow-y:auto; padding:30px 12%; }
+.xabar { display:flex; margin-bottom:22px; }
+.xabar.men { justify-content:flex-end; }
+.pufak { max-width:78%; padding:14px 18px; border-radius:20px;
+         line-height:1.55; font-size:15px; white-space:pre-wrap; word-break:break-word; }
+.men .pufak { background:linear-gradient(135deg,#00a8ff,#0066ff); color:#fff;
+              border-bottom-right-radius:6px; }
+.agent .pufak { background:#0a1628; border:1px solid #0f2a4a;
+                border-bottom-left-radius:6px; }
+.avatar { width:34px; height:34px; border-radius:50%; background:#0f2242;
+          border:1px solid #00d4ff; color:#00d4ff; display:flex;
+          align-items:center; justify-content:center; font-weight:800;
+          margin-right:10px; flex-shrink:0; }
+
+/* Yozish joyi */
+#past { padding:16px 12% 24px; }
+#tez { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
+.chip { background:#0a1628; border:1px solid #16406e; color:#c8f4ff;
+        padding:7px 14px; border-radius:20px; cursor:pointer; font-size:13px; }
+.chip:hover { border-color:#00d4ff; color:#00d4ff; }
+#yozish { display:flex; background:#0a1628; border:1px solid #16406e;
+          border-radius:26px; padding:6px 6px 6px 20px; align-items:center; }
+#yozish:focus-within { border-color:#00d4ff; box-shadow:0 0 18px rgba(0,212,255,.25); }
+#kiritish { flex:1; background:none; border:none; outline:none;
+            color:#fff; font-size:15px; }
+#yubor { background:linear-gradient(135deg,#00d4ff,#0066ff); color:#fff;
+         border:none; width:42px; height:42px; border-radius:50%;
+         font-size:18px; cursor:pointer; }
+#yubor:disabled { opacity:.4; }
+
+/* Oyna (modal) */
+#fon { display:none; position:fixed; inset:0; background:rgba(0,0,0,.7);
+       align-items:center; justify-content:center; z-index:10; }
+#oyna { background:#0a1628; border:1px solid #00d4ff; border-radius:20px;
+        width:760px; max-width:92vw; max-height:85vh; padding:24px;
+        display:flex; flex-direction:column; }
+#oyna h3 { color:#00d4ff; margin-bottom:12px; word-break:break-all; }
+#kod { background:#050a14; border-radius:12px; padding:16px; overflow:auto;
+       font-family:Consolas,monospace; font-size:13px; white-space:pre; flex:1; }
+#oyna .qator { display:flex; gap:10px; justify-content:flex-end; margin-top:16px; }
+.ha { background:linear-gradient(135deg,#00d4ff,#0066ff); color:#fff; border:none;
+      padding:11px 28px; border-radius:14px; font-weight:700; cursor:pointer; }
+.yoq { background:#0f2242; color:#c8f4ff; border:1px solid #16406e;
+       padding:11px 28px; border-radius:14px; cursor:pointer; }
+::-webkit-scrollbar { width:8px; }
+::-webkit-scrollbar-thumb { background:#16406e; border-radius:4px; }
+</style>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<style>
+.kodblok { background:#050a14; border:1px solid #16406e; border-radius:12px;
+           margin:10px 0; overflow:hidden; }
+.kodblok .ust { display:flex; justify-content:space-between; padding:7px 14px;
+                background:#0f2242; font-size:12px; color:#5a8bb0; }
+.kodblok pre { padding:14px; overflow-x:auto; font-size:13px; }
+.nusxa { background:none; border:none; color:#00d4ff; cursor:pointer; font-size:12px; }
+.karta { display:flex; align-items:center; gap:10px; background:#0a1628;
+         border:1px solid #16406e; border-left:3px solid #00d4ff;
+         border-radius:12px; padding:10px 14px; margin:8px 0; font-size:14px; }
+.karta b { color:#00d4ff; }
+.diff-qosh { background:rgba(0,200,100,.15); color:#7ee8a2; display:block; }
+.diff-och { background:rgba(255,70,70,.15); color:#ff9a9a; display:block; }
+</style>
+
+<style>
+#menyu { display:none; }
+@media (max-width: 768px) {
+  #chap { position:fixed; left:0; top:0; bottom:0; z-index:20;
+          transform:translateX(-100%); transition:.3s;
+          box-shadow:0 0 40px rgba(0,0,0,.6); }
+  #chap.ochiq { transform:translateX(0); }
+  #menyu { display:flex; position:fixed; top:14px; left:14px; z-index:15;
+           width:44px; height:44px; border-radius:14px; border:1px solid #16406e;
+           background:#0a1628; color:#00d4ff; font-size:20px;
+           align-items:center; justify-content:center; cursor:pointer; }
+  #suhbat { padding:70px 14px 20px; }
+  #past { padding:10px 12px 16px; }
+  .pufak { max-width:86%; font-size:15px; }
+  .avatar { width:30px; height:30px; margin-right:7px; }
+  #tez { flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px; }
+  .chip { white-space:nowrap; }
+  #oyna { width:94vw; padding:16px; }
+}
+</style>
+
+<style>
+@media (max-width: 768px) {
+  body { font-size:17px; }
+  .pufak { font-size:17px; line-height:1.5; padding:12px 16px; }
+  #kiritish { font-size:17px; }
+  .chip { font-size:15px; padding:9px 16px; }
+  .fayl { font-size:16px; padding:11px 12px; }
+  .tugma { font-size:16px; padding:13px; }
+  #logo { font-size:24px; }
+  .karta { font-size:15px; }
+  .kodblok pre { font-size:14px; }
+  #yubor { width:48px; height:48px; font-size:20px; }
+  #yozish { padding:7px 7px 7px 18px; border-radius:30px; }
+  .xabar { margin-bottom:16px; }
+}
+</style>
+
+<style>
+#royxat { display:none; background:#0a1628; border:1px solid #16406e;
+          border-radius:16px; margin-bottom:10px; overflow:hidden;
+          max-height:240px; overflow-y:auto; }
+#royxat div { padding:11px 16px; cursor:pointer; font-size:15px; }
+#royxat div:hover { background:#0f2242; color:#00d4ff; }
+</style>
+
+<style>
+.chat { display:flex; justify-content:space-between; align-items:center;
+        padding:10px 12px; border-radius:12px; cursor:pointer; font-size:14px;
+        white-space:nowrap; overflow:hidden; }
+.chat:hover { background:#0f2242; }
+.chat.joriy { background:#0f2242; border:1px solid #00d4ff; color:#fff; }
+.chat span { overflow:hidden; text-overflow:ellipsis; }
+.chat button { background:none; border:none; color:#5a8bb0; cursor:pointer;
+               font-size:14px; padding-left:8px; }
+.chat button:hover { color:#f85149; }
+#chatlar { max-height:220px; overflow-y:auto; }
+</style>
+
+<style>
+.reja { display:flex; gap:10px; align-items:flex-start; padding:6px 0; font-size:15px; }
+.reja .belgi { width:22px; height:22px; border-radius:7px; flex-shrink:0;
+               border:2px solid #16406e; display:flex; align-items:center;
+               justify-content:center; font-size:13px; color:#fff; }
+.reja.bajarildi { color:#5a8bb0; }
+.reja.bajarildi .belgi { background:#00a86b; border-color:#00a86b; }
+.reja.hozir .belgi { border-color:#00d4ff; animation:yon 1s infinite; }
+@keyframes yon { 50% { box-shadow:0 0 12px rgba(0,212,255,.7); } }
+</style>
+</head>
+<body>
+<button id="menyu" onclick="document.getElementById('chap').classList.toggle('ochiq')">☰</button>
+
+<div id="chap">
+  <div id="logo">⚡ KMX <span>Agent</span></div>
+  <div id="loyiha" onclick="loyihaTanlash()" title="Loyiha o'zgartirish"></div>
+  
+  
+  <button class="tugma" onclick="yangiChat()"
+          style="background:linear-gradient(135deg,#00a8ff,#0066ff);color:#fff;
+                 border:none;font-weight:700;text-align:center">+ Yangi chat</button>
+  <div class="sarlavha">CHATLAR</div>
+  <div id="chatlar"></div>
+  <div class="sarlavha">MODEL</div>
+  <select id="model" onchange="modelTanla(this.value)"
+          style="background:#0f2242;color:#c8f4ff;border:1px solid #16406e;
+                 border-radius:12px;padding:11px;font-size:15px;width:100%;outline:none">
+    <option value="Gemini">✨ Gemini (kuchli)</option>
+    <option value="Groq">⚡ Groq (tez)</option>
+    <option value="OpenRouter">🧠 OpenRouter (kuchli)</option>
+  </select>
+    <div class="sarlavha">TELEGRAM</div>
+  <button class="tugma" id="tgTugma" onclick="tgAlmash()">...</button>
+  <button class="tugma" onclick="tozalaOch()">🧹 Tozalash</button>
+  <div id="tgRoyxat"></div>
+  <div style="display:flex;gap:6px;margin-top:6px">
+    <input id="tgNom" placeholder="Chat nomi" style="flex:1;background:#0a1830;
+      border:1px solid #16406e;border-radius:10px;color:#fff;padding:8px;font-size:13px">
+    <button class="tugma" style="width:auto;padding:8px 12px" onclick="tgQosh()">+</button>
+  </div>
+  <div class="sarlavha">FAYLLAR</div>
+  <div id="fayllar"></div>
+  <button class="tugma" onclick="fayllarniYukla()">🔄 Fayllarni yangila</button>
+  <button class="tugma" onclick="tozala()">🧹 Suhbatni tozala</button>
+</div>
+
+<div id="ong">
+  <div id="suhbat"></div>
+  <div id="past">
+    <div id="tez">
+      <div class="chip" id="ovozChip" onclick="ovozAlmashtir()">🔇 Ovoz: ochiq</div>
+      
+      <div class="chip" onclick="tez('Loyihadagi asosiy faylni topib ishga tushir, natijasini ayt')">▶️ Ishga tushir</div>
+      <div class="chip" onclick="tez('Loyihani ishga tushirib tekshir, xato bo\'lsa topib tuzat')">🔧 Xatoni tuzat</div>
+      <div class="chip" onclick="tez('Papkadagi fayllarni ko\'rib, bu loyiha nima qilishini tushuntir')">📖 Loyihani tushuntir</div>
+      <div class="chip" onclick="tez('Git holatini tekshir, commit qilib GitHubga push qil')">📤 GitHubga yubor</div>
+    </div>
+    <div id="royxat"></div>
+    <div id="yozish">
+      <input id="kiritish" placeholder="KMX Agentga buyruq bering..." autocomplete="off">
+      <input type="file" id="rasmFayl" accept="image/*" style="display:none" onchange="rasmTanla(this)">
+      <button id="rasmTugma" onclick="document.getElementById('rasmFayl').click()"
+            style="background:#0f2242;border:1px solid #16406e;color:#00d4ff;
+                   width:42px;height:42px;border-radius:50%;font-size:18px;
+                   cursor:pointer;margin-right:8px">📎</button>
+      <button id="mikrofon" onclick="eshit()"
+            style="background:#0f2242;border:1px solid #16406e;color:#00d4ff;
+                   width:42px;height:42px;border-radius:50%;font-size:18px;
+                   cursor:pointer;margin-right:8px">🎤</button>
+      <button id="yubor" onclick="yubor()">➤</button>
+      <button id="stop" onclick="toxtat()" style="display:none;background:#e33;color:#fff;border:0;border-radius:50%;width:48px;height:48px;font-size:18px;cursor:pointer">■</button>
+    </div>
+  </div>
+</div>
+
+<div id="fon">
+  <div id="oyna">
+    <h3 id="oynaSarlavha"></h3>
+    <div id="kod"></div>
+    <div class="qator" id="oynaTugmalar">
+      <button class="yoq" onclick="ruxsat(false)">❌ Yo'q</button>
+      <button class="ha" onclick="ruxsat(true)">✅ Ha, yozsin</button>
+    </div>
+  </div>
+</div>
+
+<div id="tozalaFon" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);
+     align-items:center;justify-content:center;z-index:20">
+  <div style="background:#0a1628;border:1px solid #f85149;border-radius:20px;
+       width:640px;max-width:94vw;max-height:88vh;padding:22px;display:flex;flex-direction:column">
+    <h3 style="color:#f85149;margin-bottom:6px">🧹 Telegram tozalash</h3>
+    <div style="color:#5a8bb0;font-size:13px;margin-bottom:12px">
+      Belgilaganlaringizdan chiqib ketasiz, botlar bloklanadi. Qaytarib bo'lmaydi.
+    </div>
+    <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap">
+      <button class="tugma" style="width:auto;padding:7px 12px" onclick="tozalaFiltr('kanal')">📢 Kanallar</button>
+      <button class="tugma" style="width:auto;padding:7px 12px" onclick="tozalaFiltr('bot')">🤖 Botlar</button>
+      <button class="tugma" style="width:auto;padding:7px 12px" onclick="tozalaFiltr('guruh')">👥 Guruhlar</button>
+      <input id="tozalaQidir" placeholder="Qidirish" oninput="tozalaChiz()"
+        style="flex:1;background:#0a1830;border:1px solid #16406e;border-radius:10px;
+               color:#fff;padding:8px;font-size:13px">
+    </div>
+    <label style="font-size:13px;color:#9fc6e8;margin-bottom:8px">
+      <input type="checkbox" id="tozalaHammasi" onchange="tozalaHamma(this.checked)">
+      Ko'rinib turganlarning hammasini belgilash
+    </label>
+    <div id="tozalaRoyxat" style="overflow-y:auto;flex:1"></div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="tugma" style="flex:1" onclick="tozalaYop()">Bekor qilish</button>
+      <button class="tugma" id="tozalaTugma" onclick="tozalaBajar()"
+        style="flex:1;background:#5a1220;border-color:#f85149;color:#fff">
+        O'chirish (0)</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const suhbat = document.getElementById('suhbat');
+const kiritish = document.getElementById('kiritish');
+
+function qosh(matn, kim, rasm) {
+  const d = document.createElement('div');
+  d.className = 'xabar ' + kim;
+  d.innerHTML = (kim === 'agent' ? '<div class="avatar">K</div>' : '')
+              + '<div class="pufak"></div>';
+  bezash(d.querySelector('.pufak'), matn);
+  if (rasm) {
+    const img = document.createElement('img');
+    img.src = rasm;
+    img.className = 'rasm-kvadrat';
+    img.style.cssText = 'width:200px;height:200px;object-fit:cover;border-radius:12px;display:block;margin-bottom:8px';
+    d.querySelector('.pufak').prepend(img);
+  }
+  suhbat.appendChild(d);
+  suhbat.scrollTop = suhbat.scrollHeight;
+  return d.querySelector('.pufak');
+}
+
+
+
+function matnBezash(matn) {
+  return matn
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/`([^`]+)`/g, '<code style="background:#0f2242;padding:2px 7px;border-radius:6px;color:#00d4ff">$1</code>');
+}
+
+function bezash(joy, matn) {
+  joy.innerHTML = '';
+  const naqsh = /```(\w*)\n?([\s\S]*?)```/g;
+  let oxirgi = 0, topildi, rejaIchida = false;
+
+  function matnQosh(qism) {
+    qism.split('\n').forEach(qator => {
+      const toza = qator.trim();
+      if (/reja/i.test(toza) && toza.length < 20) rejaIchida = true;
+      else if (toza === '') rejaIchida = false;
+
+      if (qator.startsWith('🔧')) {
+        rejaIchida = false;
+        const k = document.createElement('div');
+        k.className = 'karta';
+        k.innerHTML = '⚙️ <span></span>';
+        k.querySelector('span').textContent = qator.replace('🔧 ', '');
+        joy.appendChild(k);
+      } else if (/^- \[[ x]\]/.test(toza) ||
+                 (rejaIchida && toza && !/reja/i.test(toza))) {
+        const d = document.createElement('div');
+        d.className = 'reja';
+        d.innerHTML = '<div class="belgi"></div><div></div>';
+        d.querySelector('div:last-child').innerHTML =
+          matnBezash(toza.replace(/^- \[[ x]\]\s*/, ''));
+        joy.appendChild(d);
+      } else if (toza.startsWith('###')) {
+        const h = document.createElement('div');
+        h.style.cssText = 'font-weight:800;color:#00d4ff;margin:14px 0 6px;font-size:16px';
+        h.innerHTML = matnBezash(toza.replace(/^#+\s*/, ''));
+        joy.appendChild(h);
+      } else if (toza) {
+        const p = document.createElement('div');
+        p.innerHTML = matnBezash(qator);
+        joy.appendChild(p);
+      }
+    });
+  }
+
+  while ((topildi = naqsh.exec(matn)) !== null) {
+    matnQosh(matn.slice(oxirgi, topildi.index));
+    const kodMatn = topildi[2];
+    if (kodMatn.trim()) {
+      const blok = document.createElement('div');
+      blok.className = 'kodblok';
+      blok.innerHTML = '<div class="ust"><span></span>' +
+        '<button class="nusxa">📋 Nusxalash</button></div><pre><code></code></pre>';
+      blok.querySelector('.ust span').textContent = topildi[1] || 'kod';
+      blok.querySelector('code').textContent = kodMatn;
+      blok.querySelector('.nusxa').onclick = e => {
+        navigator.clipboard.writeText(kodMatn);
+        e.target.textContent = '✅ Nusxalandi';
+      };
+      joy.appendChild(blok);
+      if (window.hljs) hljs.highlightElement(blok.querySelector('code'));
+    }
+    oxirgi = naqsh.lastIndex;
+  }
+  matnQosh(matn.slice(oxirgi));
+}
+
+async function modelTanla(model) {
+  await fetch('/api/model', {method:'POST', headers:{'Content-Type':'application/json'},
+                             body: JSON.stringify({model})});
+  qosh('Model o\'zgardi: ' + model, 'agent');
+}
+
+
+async function chatlarniYukla() {
+  const j = await (await fetch('/api/chatlar')).json();
+  const joy = document.getElementById('chatlar');
+  joy.innerHTML = '';
+  [...j.chatlar].reverse().forEach(c => {
+    const d = document.createElement('div');
+    d.className = 'chat' + (c.id === j.joriy ? ' joriy' : '');
+    d.innerHTML = '<span></span><button>🗑</button>';
+    d.querySelector('span').textContent = '💬 ' + c.nom;
+    d.onclick = async () => {
+      await fetch('/api/chat/' + c.id, {method:'POST'});
+      location.reload();
+    };
+    d.querySelector('button').onclick = async e => {
+      e.stopPropagation();
+      if (!confirm('Bu chat ochirilsinmi?')) return;
+      await fetch('/api/chat/' + c.id, {method:'DELETE'});
+      location.reload();
+    };
+    joy.appendChild(d);
+  });
+}
+async function yangiChat() {
+  await fetch('/api/chat/yangi', {method:'POST'});
+  location.reload();
+}
+
+async function tgYukla() {
+  const j = await (await fetch('/api/tg/holat')).json();
+  const tugma = document.getElementById('tgTugma');
+  tugma.textContent = j.yoniq ? '🟢 Telegram: yoniq' : '🔴 Telegram: ochiq';
+  tugma.style.borderColor = j.yoniq ? '#00a86b' : '#f85149';
+  const joy = document.getElementById('tgRoyxat');
+  joy.innerHTML = '';
+  j.ruxsat.forEach(nom => {
+    const d = document.createElement('div');
+    d.className = 'chat';
+    d.innerHTML = '<span></span><button>🗑</button>';
+    d.querySelector('span').textContent = '✅ ' + nom;
+    d.querySelector('button').onclick = async () => {
+      await fetch('/api/tg/ruxsat', {method:'DELETE',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({nom})});
+      tgYukla();
+    };
+    joy.appendChild(d);
+  });
+}
+async function tgAlmash() {
+  await fetch('/api/tg/almash', {method:'POST'});
+  tgYukla();
+}
+async function tgQosh() {
+  const nom = document.getElementById('tgNom').value.trim();
+  if (!nom) return;
+  await fetch('/api/tg/ruxsat', {method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({nom})});
+  document.getElementById('tgNom').value = '';
+  tgYukla();
+}
+
+let dialoglar = [], tozalaTur = 'kanal', belgilangan = new Set();
+async function tozalaOch() {
+  document.getElementById('tozalaFon').style.display = 'flex';
+  document.getElementById('tozalaRoyxat').innerHTML = 'Yuklanmoqda...';
+  dialoglar = await (await fetch('/api/tg/dialoglar')).json();
+  belgilangan.clear();
+  tozalaChiz();
+}
+function tozalaYop() {
+  document.getElementById('tozalaFon').style.display = 'none';
+}
+function tozalaFiltr(tur) { tozalaTur = tur; tozalaChiz(); }
+function korinadiganlar() {
+  const q = document.getElementById('tozalaQidir').value.toLowerCase();
+  return dialoglar.filter(d => d.tur === tozalaTur &&
+    d.nom.toLowerCase().includes(q));
+}
+function tozalaChiz() {
+  const joy = document.getElementById('tozalaRoyxat');
+  joy.innerHTML = '';
+  korinadiganlar().forEach(d => {
+    const qator = document.createElement('label');
+    qator.style.cssText = 'display:flex;gap:10px;align-items:center;padding:8px;' +
+      'border-radius:10px;cursor:pointer;font-size:14px';
+    qator.innerHTML = '<input type="checkbox"><span style="flex:1"></span>' +
+      '<span style="color:#5a8bb0;font-size:12px"></span>';
+    const belgi = qator.querySelector('input');
+    belgi.checked = belgilangan.has(d.id);
+    belgi.onchange = () => {
+      belgi.checked ? belgilangan.add(d.id) : belgilangan.delete(d.id);
+      tozalaSana();
+    };
+    qator.querySelector('span').textContent = d.nom;
+    qator.querySelectorAll('span')[1].textContent =
+      d.oqilmagan ? d.oqilmagan + ' oqilmagan' : '';
+    joy.appendChild(qator);
+  });
+  tozalaSana();
+}
+function tozalaHamma(yoniq) {
+  korinadiganlar().forEach(d =>
+    yoniq ? belgilangan.add(d.id) : belgilangan.delete(d.id));
+  tozalaChiz();
+}
+function tozalaSana() {
+  document.getElementById('tozalaTugma').textContent =
+    "O'chirish (" + belgilangan.size + ")";
+}
+async function tozalaBajar() {
+  if (!belgilangan.size) return;
+  const tasdiq = prompt(belgilangan.size +
+    " ta ochiriladi. Qaytarib bolmaydi. Tasdiqlash uchun OCHIR deb yozing:");
+  if (tasdiq !== 'OCHIR') return;
+  document.getElementById('tozalaTugma').textContent = 'Ochirilmoqda...';
+  const j = await (await fetch('/api/tg/tozala', {method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({idlar:[...belgilangan], tasdiq})})).json();
+  alert(j.natija ? j.natija.join('\n') : 'Xato');
+  tozalaYop();
+}
+
+async function yukla() {
+  const j = await (await fetch('/api/tarix')).json();
+  document.getElementById('loyiha').textContent = '📁 ' + j.loyiha;
+  if (j.model) document.getElementById('model').value = j.model;
+  if (!j.tarix.length) qosh('Salom! Men KMX Agentman. Nima qilamiz?', 'agent');
+  j.tarix.forEach(x => qosh(x.content, x.role === 'user' ? 'men' : 'agent'));
+  fayllarniYukla();
+  chatlarniYukla();
+  tgYukla();
+}
+
+async function fayllarniYukla() {
+  const royxat = await (await fetch('/api/fayllar')).json();
+  const joy = document.getElementById('fayllar');
+  joy.innerHTML = '';
+  royxat.forEach(f => {
+    const d = document.createElement('div');
+    d.className = 'fayl';
+    d.textContent = (f.papka ? '📁 ' : '📄 ') + f.nomi;
+    d.onclick = () => { if (!f.papka) { faylKor(f.nomi); document.getElementById('chap').classList.remove('ochiq'); } };
+    joy.appendChild(d);
+  });
+}
+
+async function faylKor(nomi) {
+  const j = await (await fetch('/api/fayl?nomi=' + encodeURIComponent(nomi))).json();
+  oynaOch('📄 ' + nomi, j.mazmun, false);
+}
+
+function oynaOch(sarlavha, kod, ruxsatmi) {
+  document.getElementById('oynaSarlavha').textContent = sarlavha;
+  document.getElementById('kod').textContent = kod;
+  document.getElementById('oynaTugmalar').style.display = ruxsatmi ? 'flex' : 'none';
+  document.getElementById('fon').style.display = 'flex';
+  if (!ruxsatmi) document.getElementById('fon').onclick = e => {
+    if (e.target.id === 'fon') document.getElementById('fon').style.display = 'none';
+  };
+}
+
+async function ruxsat(javob) {
+  document.getElementById('fon').style.display = 'none';
+  await fetch('/api/ruxsat', {method:'POST', headers:{'Content-Type':'application/json'},
+                               body: JSON.stringify({javob})});
+}
+
+let ruxsatTekshiruv;
+function ruxsatKut() {
+  ruxsatTekshiruv = setInterval(async () => {
+    const j = await (await fetch('/api/ruxsat')).json();
+    if (j.nomi) diffOch(j);
+  }, 600);
+}
+
+
+function diffOch(j) {
+  oynaOch('Ruxsat berasizmi?  ' + j.nomi, '', true);
+  const joy = document.getElementById('kod');
+  joy.innerHTML = '';
+  if (!j.eski) {
+    joy.textContent = '🆕 Yangi fayl\n\n' + j.mazmuni;
+    return;
+  }
+  const eskiQatorlar = j.eski.split('\n');
+  const yangiQatorlar = j.mazmuni.split('\n');
+  yangiQatorlar.forEach(q => {
+    const s = document.createElement('span');
+    s.className = eskiQatorlar.includes(q) ? '' : 'diff-qosh';
+    s.textContent = (eskiQatorlar.includes(q) ? '  ' : '+ ') + q + '\n';
+    joy.appendChild(s);
+  });
+  eskiQatorlar.forEach(q => {
+    if (!yangiQatorlar.includes(q)) {
+      const s = document.createElement('span');
+      s.className = 'diff-och';
+      s.textContent = '- ' + q + '\n';
+      joy.appendChild(s);
+    }
+  });
+}
+
+
+function rejaniBelgila(pufak) {
+  const bandlar = pufak.querySelectorAll('.reja');
+  const harakatlar = pufak.querySelectorAll('.karta').length;
+  bandlar.forEach((b, i) => {
+    b.classList.remove('bajarildi', 'hozir');
+    b.querySelector('.belgi').textContent = '';
+    if (i < harakatlar) {
+      b.classList.add('bajarildi');
+      b.querySelector('.belgi').textContent = '✓';
+    } else if (i === harakatlar) {
+      b.classList.add('hozir');
+    }
+  });
+}
+
+let ovozYoniq = false;
+
+function ovozAlmashtir() {
+  ovozYoniq = !ovozYoniq;
+  document.getElementById('ovozChip').textContent =
+    ovozYoniq ? '🔊 Ovoz: yoniq' : '🔇 Ovoz: ochiq';
+  if (!ovozYoniq) speechSynthesis.cancel();
+}
+async function gapir(matn) {
+  if (!ovozYoniq) return;
+  const toza = matn.replace(/```[\s\S]*?```/g, ' kod yozildi. ')
+                   .replace(/🔧[^\n]*/g, '')
+                   .replace(/[*#`]/g, '')
+                   .trim();
+  if (!toza) return;
+  try {
+    const javob = await fetch('/api/ovoz', {method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({matn: toza})});
+    const blob = await javob.blob();
+    new Audio(URL.createObjectURL(blob)).play();
+  } catch(e) {}
+}
+function eshit() {
+  const Tanish = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Tanish) { alert('Bu brauzer ovozni tanimaydi. Chrome ishlating.'); return; }
+  const tanish = new Tanish();
+  tanish.lang = 'uz-UZ';
+  const tugma = document.getElementById('mikrofon');
+  tugma.textContent = '🔴';
+  kiritish.placeholder = 'Eshityapman, gapiring...';
+  tanish.onresult = e => {
+    kiritish.value = e.results[0][0].transcript;
+    tugma.textContent = '🎤';
+    kiritish.placeholder = 'KMX Agentga buyruq bering...';
+    yubor();
+  };
+  tanish.onerror = () => { tugma.textContent = '🎤'; };
+  tanish.onend = () => { tugma.textContent = '🎤'; };
+  tanish.start();
+}
+
+let rasmData = '';
+function rasmTanla(input) {
+  const fayl = input.files[0];
+  if (!fayl) return;
+  const oqivchi = new FileReader();
+  oqivchi.onload = () => { rasmData = oqivchi.result;
+    document.getElementById('rasmTugma').style.background = '#0a5c2e'; };
+  oqivchi.readAsDataURL(fayl);
+}
+async function yubor() {
+  const savol = kiritish.value.trim();
+  if (!savol && !rasmData) return;
+  kiritish.value = '';
+  document.getElementById('royxat').style.display = 'none';
+  qosh(savol, 'men', rasmData);
+  const tugma = document.getElementById('yubor');
+  tugma.disabled = true;
+  const pufak = qosh('', 'agent');
+  let jami = '';
+  document.getElementById('stop').style.display='block';
+  ruxsatKut();
+  try {
+    const javob = await fetch('/api/oqim', {method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({savol: savol || 'Rasmda nima bor, tasvirla', rasm: rasmData})});
+    rasmData = ''; document.getElementById('rasmTugma').style.background = '#0f2242';
+    const oqivchi = javob.body.getReader();
+    const dekoder = new TextDecoder();
+    let qoldiq = '';
+    while (true) {
+      const {done, value} = await oqivchi.read();
+      if (done) break;
+      qoldiq += dekoder.decode(value, {stream:true});
+      const qatorlar = qoldiq.split('\n\n');
+      qoldiq = qatorlar.pop();
+      for (const qator of qatorlar) {
+        if (!qator.startsWith('data: ')) continue;
+        const hodisa = JSON.parse(qator.slice(6));
+        if (hodisa.tur === 'matn') jami += hodisa.matn;
+        if (hodisa.tur === 'harakat') jami += '\n' + hodisa.matn + '\n';
+        if (hodisa.tur === 'xato') jami += '\nXATO: ' + hodisa.matn;
+        bezash(pufak, jami || 'O\'ylayapti...');
+        rejaniBelgila(pufak);
+        suhbat.scrollTop = suhbat.scrollHeight;
+      }
+    }
+  } catch(e) {
+    bezash(pufak, 'XATO: server bilan aloqa yo\'q');
+  }
+  clearInterval(ruxsatTekshiruv);
+  gapir(jami);
+  tugma.disabled = false;
+  document.getElementById('stop').style.display='none';
+  fayllarniYukla(); faylNomlari(); chatlarniYukla();
+  kiritish.focus();
+}
+
+
+async function toxtat(){ await fetch('/api/toxtat',{method:'POST'}); }
+function tez(matn) { kiritish.value = matn; yubor(); }
+
+async function loyihaTanlash() {
+  const papka = prompt('Loyiha papkasining yo\'lini yozing:', '~/');
+  if (!papka) return;
+  const j = await (await fetch('/api/loyiha', {method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({papka})})).json();
+  if (j.ok) {
+    document.getElementById('loyiha').textContent = '📁 ' + j.loyiha;
+  if (j.model) document.getElementById('model').value = j.model;
+    fayllarniYukla();
+    qosh('Loyiha o\'zgardi: ' + j.loyiha, 'agent');
+  } else alert('Bunday papka topilmadi');
+}
+
+async function tozala() {
+  if (!confirm('Suhbat tarixi o\'chirilsinmi?')) return;
+  await fetch('/api/tozala', {method:'POST'});
+  suhbat.innerHTML = '';
+  qosh('Suhbat tozalandi. Nima qilamiz?', 'agent');
+}
+
+
+let barchaFayllar = [];
+async function faylNomlari() {
+  const royxat = await (await fetch('/api/fayllar')).json();
+  barchaFayllar = royxat.filter(f => !f.papka).map(f => f.nomi);
+}
+faylNomlari();
+
+kiritish.addEventListener('input', () => {
+  const joy = document.getElementById('royxat');
+  const oxirgi = kiritish.value.split(' ').pop();
+  if (!oxirgi.startsWith('@')) { joy.style.display = 'none'; return; }
+  const qidiruv = oxirgi.slice(1).toLowerCase();
+  const mos = barchaFayllar.filter(f => f.toLowerCase().includes(qidiruv));
+  if (!mos.length) { joy.style.display = 'none'; return; }
+  joy.innerHTML = '';
+  mos.forEach(f => {
+    const d = document.createElement('div');
+    d.textContent = '📄 ' + f;
+    d.onclick = () => {
+      const qismlar = kiritish.value.split(' ');
+      qismlar[qismlar.length - 1] = '@' + f + ' ';
+      kiritish.value = qismlar.join(' ');
+      joy.style.display = 'none';
+      kiritish.focus();
+    };
+    joy.appendChild(d);
+  });
+  joy.style.display = 'block';
+});
+
+kiritish.addEventListener('keydown', e => { if (e.key === 'Enter') yubor(); });
+suhbat.onclick = () => document.getElementById('chap').classList.remove('ochiq');
+yukla();
+kiritish.focus();
+</script>
+</body>
+</html>

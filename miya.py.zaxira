@@ -1,0 +1,173 @@
+import os
+import json
+import subprocess
+import shutil
+import urllib.request, urllib.parse, re
+from groq import Groq
+from dotenv import load_dotenv
+
+load_dotenv()
+client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+MODEL = "openai/gpt-oss-120b"
+
+RUXSAT = None  # gui.py o'rnatadi
+
+SYSTEM = """Sen KMX Agentsan, Kamron yaratgan dasturchi agent.
+Har doim o'zbek tilida, siz deb javob ber. Qisqa va aniq yoz.
+Senda fayl va terminal tool lari bor, kerak bo'lsa o'zing chaqir.
+Fayl yaratishdan oldin papkani ko'r. Mavjud faylni o'qimasdan ustiga yozma.
+Kod yozsang, keyin terminalda ishga tushirib tekshir.
+Katta vazifa berilsa, avval qisqa reja yoz: 1, 2, 3 deb.
+Keyin rejani birma-bir bajar, har qadamda qaysi bosqichdaligingni ayt.
+Bilmagan narsang bo'lsa, o'zingdan to'qima, internet_qidir tool ini ishlat.
+MUHIM: Tool nomlarini FAQAT lotin harfida, aniq shunday yoz:
+papkani_kor, fayl_oqi, fayl_yoz, terminal, internet_qidir
+Hech qachon kirillcha yozma."""
+
+# ---------- TOOL LAR ----------
+def papkani_kor(papka="."):
+    try:
+        fayllar = os.listdir(papka)
+        return "\n".join(sorted(fayllar)) or "Papka bo'sh"
+    except Exception as e:
+        return f"XATO: {e}"
+
+def fayl_oqi(nomi):
+    try:
+        with open(nomi, "r", encoding="utf-8") as f:
+            return f.read()[:8000]
+    except Exception as e:
+        return f"XATO: {e}"
+
+def fayl_yoz(nomi, mazmuni):
+    if RUXSAT and not RUXSAT(nomi, mazmuni):
+        return "Foydalanuvchi ruxsat bermadi, fayl yozilmadi"
+    try:
+        if os.path.exists(nomi):
+            os.makedirs('.zaxira', exist_ok=True)
+            shutil.copy(nomi, os.path.join('.zaxira', os.path.basename(nomi)))
+        papka = os.path.dirname(nomi)
+        if papka:
+            os.makedirs(papka, exist_ok=True)
+        with open(nomi, "w", encoding="utf-8") as f:
+            f.write(mazmuni)
+        return f"{nomi} yaratildi, {len(mazmuni)} belgi yozildi"
+    except Exception as e:
+        return f"XATO: {e}"
+
+def terminal(buyruq):
+    xavfli = ["rm -rf", "sudo", "mkfs", "dd ", "shutdown", "reboot"]
+    if any(x in buyruq for x in xavfli):
+        return "XATO: bu buyruq taqiqlangan"
+    try:
+        natija = subprocess.run(
+            buyruq, shell=True, capture_output=True,
+            text=True, timeout=20
+        )
+        chiqish = (natija.stdout + natija.stderr).strip()
+        return chiqish[:4000] or "Buyruq bajarildi, chiqish yo'q"
+    except subprocess.TimeoutExpired:
+        return "XATO: buyruq 20 soniyadan ko'p ishladi, to'xtatildi"
+    except Exception as e:
+        return f"XATO: {e}"
+
+def internet_qidir(sorov):
+    try:
+        url = "https://lite.duckduckgo.com/lite/?q=" + urllib.parse.quote(sorov)
+        sorov_obj = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        html = urllib.request.urlopen(sorov_obj, timeout=15).read().decode("utf-8", "ignore")
+        matn = re.sub("<[^>]+>", " ", html)
+        matn = re.sub(r"\s+", " ", matn)
+        return matn[:4000] or "Hech narsa topilmadi"
+    except Exception as e:
+        return f"XATO: {e}"
+
+FUNKSIYALAR = {
+    "papkani_kor": papkani_kor,
+    "fayl_oqi": fayl_oqi,
+    "fayl_yoz": fayl_yoz,
+    "terminal": terminal,
+    "internet_qidir": internet_qidir,
+}
+
+TOOLS = [
+    {"type": "function", "function": {
+        "name": "papkani_kor",
+        "description": "Papkadagi fayllar ro'yxatini oladi",
+        "parameters": {"type": "object", "properties": {
+            "papka": {"type": "string", "description": "Papka nomi, bo'sh bo'lsa hozirgi papka"}
+        }}
+    }},
+    {"type": "function", "function": {
+        "name": "fayl_oqi",
+        "description": "Fayl mazmunini o'qiydi",
+        "parameters": {"type": "object", "properties": {
+            "nomi": {"type": "string", "description": "Fayl nomi, masalan main.py"}
+        }, "required": ["nomi"]}
+    }},
+    {"type": "function", "function": {
+        "name": "fayl_yoz",
+        "description": "Yangi fayl yaratadi yoki ustiga yozadi",
+        "parameters": {"type": "object", "properties": {
+            "nomi": {"type": "string"},
+            "mazmuni": {"type": "string", "description": "Faylga yoziladigan to'liq kod"}
+        }, "required": ["nomi", "mazmuni"]}
+    }},
+    {"type": "function", "function": {
+        "name": "terminal",
+        "description": "Terminal buyrug'ini bajaradi: kod ishga tushirish, pip install, ls, git",
+        "parameters": {"type": "object", "properties": {
+            "buyruq": {"type": "string", "description": "Masalan: python3 salom.py"}
+        }, "required": ["buyruq"]}
+    }},
+    {"type": "function", "function": {
+        "name": "internet_qidir",
+        "description": "Internetdan qidiradi: xato sababi, kutubxona hujjati, yangi ma'lumot",
+        "parameters": {"type": "object", "properties": {
+            "sorov": {"type": "string", "description": "Qidiruv so'zi, inglizcha bo'lsa yaxshiroq"}
+        }, "required": ["sorov"]}
+    }},
+]
+
+# ---------- AGENT ----------
+def sorash(tarix):
+    tizim = SYSTEM
+    if os.path.exists("loyiha.md"):
+        tizim += "\n\nLoyiha haqida eslab qolganlaring:\n" + open("loyiha.md", encoding="utf-8").read()[:3000]
+    xabarlar = [{"role": "system", "content": tizim}] + tarix
+    harakatlar = []
+
+    for _ in range(8):
+        for urinish in range(3):
+            try:
+                javob = client.chat.completions.create(
+                    model=MODEL, messages=xabarlar, tools=TOOLS
+                )
+                break
+            except Exception as e:
+                if urinish == 2:
+                    raise
+                xabarlar.append({"role": "user", "content":
+                    "Tool nomini xato yozding. Faqat lotincha yoz: papkani_kor, fayl_oqi, fayl_yoz, terminal, internet_qidir. Qayta urin."})
+        xabar = javob.choices[0].message
+
+        if not xabar.tool_calls:
+            matn = xabar.content or ""
+            if harakatlar:
+                return "\n".join(harakatlar) + "\n\n" + matn
+            return matn
+
+        xabarlar.append(xabar)
+
+        for chaqiruv in xabar.tool_calls:
+            nomi = chaqiruv.function.name
+            arglar = json.loads(chaqiruv.function.arguments or "{}")
+            natija = FUNKSIYALAR[nomi](**arglar)
+            harakatlar.append(f"🔧 {nomi}({arglar.get('nomi', arglar.get('buyruq', arglar.get('papka', '')))})")
+            xabarlar.append({
+                "role": "tool",
+                "tool_call_id": chaqiruv.id,
+                "content": str(natija)
+            })
+
+    return "Juda ko'p qadam bo'lib ketdi, qayta urinib ko'ring."

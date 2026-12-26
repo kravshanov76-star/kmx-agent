@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<title>Parol yaratuvchi</title>
+<style>
+body{background:#111;color:#eee;font-family:Arial,sans-serif;margin:0;padding:20px;display:flex;justify-content:center;align-items:center;min-height:100vh;}
+.container{max-width:400px;width:100%;background:#222;padding:20px;border-radius:8px;box-shadow:0 0 10px rgba(0,0,0,0.5);}
+h1{font-size:1.5rem;margin-bottom:1rem;color:#0ff;}
+input[type=range]{width:100%;}
+label{display:block;margin-top:0.5rem;}
+button{margin-top:1rem;width:100%;padding:10px;background:#0ff;color:#111;border:none;border-radius:4px;cursor:pointer;}
+button:hover{background:#0cc;}
+#strength{height:5px;background:#555;margin-top:0.5rem;border-radius:3px;}
+#history{margin-top:1rem;background:#333;padding:10px;border-radius:4px;}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Parol yaratuvchi</h1>
+<label>Parol uzunligi: <span id="lenVal">12</span></label>
+<input type="range" id="length" min="8" max="32" value="12">
+<label><input type="checkbox" id="upper" checked> Katta harf</label>
+<label><input type="checkbox" id="lower" checked> Kichik harf</label>
+<label><input type="checkbox" id="numbers" checked> Raqam</label>
+<label><input type="checkbox" id="symbols" checked> Maxsus belgi</label>
+<button id="gen">Parol yarat</button>
+<div id="result" style="margin-top:10px;font-weight:bold;word-break:break-all;"></div>
+<div id="strength"></div>
+<button id="copy" style="display:none;">Nusxalash</button>
+<div id="history"><strong>So'nggi 5 parol:</strong><ul id="list"></ul></div>
+</div>
+<script>
+const chars={upper:"ABCDEFGHIJKLMNOPQRSTUVWXYZ",lower:"abcdefghijklmnopqrstuvwxyz",numbers:"0123456789",symbols:"!@#$%^&*()_+[]{}|;:,.<>?"};
+const length=document.getElementById('length');
+const lenVal=document.getElementById('lenVal');
+length.oninput=()=>lenVal.textContent=length.value;
+function generate(){let pool='';if(document.getElementById('upper').checked)pool+=chars.upper;if(document.getElementById('lower').checked)pool+=chars.lower;if(document.getElementById('numbers').checked)pool+=chars.numbers;if(document.getElementById('symbols').checked)pool+=chars.symbols;let pwd='';for(let i=0;i<length.value;i++){pwd+=pool[Math.floor(Math.random()*pool.length)];}
+return pwd.toUpperCase();}
+function strength(pwd){let score=0;if(pwd.length>=12)score++;if(/[A-Z]/.test(pwd))score++;if(/[a-z]/.test(pwd))score++;if(/[0-9]/.test(pwd))score++;if(/[^A-Za-z0-9]/.test(pwd))score++;return score;}
+function updateStrength(pwd){const s=strength(pwd);const bar=document.getElementById('strength');bar.style.width=s*20+'%';bar.style.background=s<2?'red':s<4?'orange':'lime';}
+function addHistory(pwd){let list=document.getElementById('list');let items=Array.from(list.children).map(li=>li.textContent);
+items.unshift(pwd);
+items=items.slice(0,5);
+list.innerHTML='';items.forEach(it=>{let li=document.createElement('li');li.textContent=it;list.appendChild(li);});
+localStorage.setItem('history',JSON.stringify(items));}
+function loadHistory(){let data=localStorage.getItem('history');if(data){let items=JSON.parse(data);let list=document.getElementById('list');list.innerHTML='';items.forEach(it=>{let li=document.createElement('li');li.textContent=it;list.appendChild(li);});}}
+document.getElementById('gen').onclick=()=>{let pwd=generate();document.getElementById('result').textContent=pwd;document.getElementById('copy').style.display='block';updateStrength(pwd);addHistory(pwd);};
+document.getElementById('copy').onclick=()=>{const txt=document.getElementById('result').textContent;navigator.clipboard.writeText(txt);};
+loadHistory();
+</script>
+</body>
+</html>
