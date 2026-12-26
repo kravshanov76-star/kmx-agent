@@ -383,6 +383,29 @@ def _matn_qil(xabarlar):
             natija.append(m)
     return natija
 
+def kontekst_qisqartir(tarix):
+    if len(tarix) <= 24:
+        return tarix
+    eski, yangi = tarix[:-16], tarix[-16:]
+    matn = "\n".join(
+        f"{m['role']}: {m['content'] if isinstance(m['content'], str) else '[rasm]'}"
+        for m in eski)[:8000]
+    xulosa = ""
+    for nomi_p, client, MODEL in PROVIDERS:
+        if nomi_p.startswith("Vision"):
+            continue
+        try:
+            j = client.chat.completions.create(model=MODEL, messages=[
+                {"role": "user", "content": "Quyidagi suhbatni qisqa xulosa qil: nima qilindi, qanday qarorlar, muhim faktlar. Ozbekcha, 10 qatorgacha:\n" + matn}])
+            xulosa = j.choices[0].message.content
+            break
+        except Exception:
+            continue
+    if not xulosa:
+        xulosa = matn[-2000:]
+    return [{"role": "user", "content": "[Oldingi suhbat xulosasi] " + xulosa},
+            {"role": "assistant", "content": "Tushundim, eslab qoldim."}] + yangi
+
 def sorash(tarix, oqim=None):
     global TOXTAT
     TOXTAT = False
@@ -390,6 +413,10 @@ def sorash(tarix, oqim=None):
     tizim = SYSTEM + f"\nHozirgi vaqt: {datetime.now():%Y-%m-%d %H:%M}"
     if os.path.exists("loyiha.md"):
         tizim += "\n\nLoyiha haqida eslab qolganlaring:\n" + open("loyiha.md", encoding="utf-8").read()[:3000]
+    if len(tarix) > 24:
+        tarix[:] = kontekst_qisqartir(tarix)
+        if oqim:
+            oqim("harakat", "🧠 Kontekst qisqartirildi, eskisi xulosa qilindi")
     xabarlar = [{"role": "system", "content": tizim}] + tarix
     rasm_bor = any(isinstance(m.get("content"), list) for m in tarix)
     harakatlar = []
