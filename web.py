@@ -329,6 +329,26 @@ def api_tozala():
     saqlash()
     return jsonify({"ok": True})
 
+def vazifa_tekshir():
+    import time, json, os, subprocess
+    while True:
+        try:
+            if os.path.exists("vazifalar.json"):
+                royxat = json.load(open("vazifalar.json"))
+                qolgan = []
+                for v in royxat:
+                    if time.time() >= v["vaqt"]:
+                        subprocess.run(["notify-send", "KMX Agent eslatma", v["matn"]])
+                    else:
+                        qolgan.append(v)
+                if len(qolgan) != len(royxat):
+                    json.dump(qolgan, open("vazifalar.json", "w"))
+        except Exception:
+            pass
+        time.sleep(15)
+
+threading.Thread(target=vazifa_tekshir, daemon=True).start()
+
 if __name__ == "__main__":
     threading.Timer(1, lambda: webbrowser.open("http://127.0.0.1:5000")).start()
     app.run(host="127.0.0.1", port=5000, threaded=True)

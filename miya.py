@@ -228,6 +228,14 @@ def git_saqlash(xabar="Yangilanish"):
     push = subprocess.run(["git", "push", "-q"], capture_output=True, text=True, timeout=60)
     return "GitHubga saqlandi: " + xabar if push.returncode == 0 else "Commit boldi, push xato: " + push.stderr[-200:]
 
+def eslatma_qoy(matn, daqiqa):
+    import json, time, os
+    fayl = "vazifalar.json"
+    royxat = json.load(open(fayl)) if os.path.exists(fayl) else []
+    royxat.append({"matn": matn, "vaqt": time.time() + float(daqiqa) * 60})
+    json.dump(royxat, open(fayl, "w"))
+    return f"Eslatma qoyildi: {daqiqa} daqiqadan keyin - {matn}"
+
 FUNKSIYALAR = {
     "papkani_kor": papkani_kor,
     "fayl_oqi": fayl_oqi,
@@ -236,6 +244,7 @@ FUNKSIYALAR = {
     "terminal": terminal,
     "fayl_qidir": fayl_qidir,
     "git_saqlash": git_saqlash,
+    "eslatma_qoy": eslatma_qoy,
     "internet_qidir": internet_qidir,
     "tg_chatlar": tg_chatlar,
     "tg_oqi": tg_oqi,
@@ -302,6 +311,14 @@ TOOLS = [
         "parameters": {"type": "object", "properties": {
             "xabar": {"type": "string", "description": "Nima ozgargani, qisqa"}
         }, "required": ["xabar"]}
+    }},
+    {"type": "function", "function": {
+        "name": "eslatma_qoy",
+        "description": "Eslatma qoyadi: Kamron 'eslat' desa ishlat",
+        "parameters": {"type": "object", "properties": {
+            "matn": {"type": "string", "description": "Nimani eslatish"},
+            "daqiqa": {"type": "number", "description": "Necha daqiqadan keyin"}
+        }, "required": ["matn", "daqiqa"]}
     }},
     {"type": "function", "function": {
         "name": "tg_chatlar",

@@ -8,3 +8,4 @@ chatlar.json
 patch*.py
 sinov_*.py
 groq_modellar.py
+tg_agent_sessiya.session
