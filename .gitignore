@@ -9,3 +9,5 @@ patch*.py
 sinov_*.py
 groq_modellar.py
 tg_agent_sessiya.session
+bot_ega.json
+ovoz.ogg

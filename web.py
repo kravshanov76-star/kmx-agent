@@ -220,7 +220,7 @@ def api_ovoz():
     matn = request.json["matn"][:800]
     fayl = tempfile.mktemp(suffix=".mp3")
     async def yasa():
-        await edge_tts.Communicate(matn, "uz-UZ-MadinaNeural").save(fayl)
+        await edge_tts.Communicate(matn, "uz-UZ-MadinaNeural", rate="+15%").save(fayl)
     asyncio.run(yasa())
     return send_file(fayl, mimetype="audio/mpeg")
 
