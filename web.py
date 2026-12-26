@@ -228,6 +228,20 @@ def api_chat_ochir(chat_id):
     return jsonify({"ok": True})
 
 
+@app.route("/api/holat")
+def api_holat():
+    import os as _os
+    yuk = _os.getloadavg()[0]
+    cpu = min(100, round(yuk / (_os.cpu_count() or 1) * 100))
+    ram = 0
+    try:
+        satrlar = open("/proc/meminfo").readlines()
+        jami = int(satrlar[0].split()[1]); bosh = int(satrlar[2].split()[1])
+        ram = round((jami - bosh) / jami * 100)
+    except Exception:
+        pass
+    return jsonify({"cpu": cpu, "ram": ram})
+
 @app.route("/api/ovoz", methods=["POST"])
 def api_ovoz():
     import edge_tts
