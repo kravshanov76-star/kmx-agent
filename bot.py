@@ -52,11 +52,13 @@ async def javob_ber(message, savol, rasm=""):
     json.dump(tarix, open("bot_chat.json", "w", encoding="utf-8"), ensure_ascii=False)
     try:
         chatlar = chatlar_yukla()
-        bot_chat = next((c for c in chatlar if c["nom"] == "📱 Bot buyruqlari"), None)
-        if bot_chat is None:
-            bot_chat = {"id": max(c["id"] for c in chatlar) + 1, "nom": "📱 Bot buyruqlari", "tarix": []}
-            chatlar.append(bot_chat)
-        bot_chat["tarix"] = tarix[-50:]
+        savol_matn = tarix[-2]["content"] if len(tarix) >= 2 else "buyruq"
+        if isinstance(savol_matn, list):
+            savol_matn = "rasm buyruq"
+        chatlar.append({
+            "id": max(c["id"] for c in chatlar) + 1,
+            "nom": "📱 " + str(savol_matn)[:35],
+            "tarix": tarix[-2:]})
         chatlar_saqlash(chatlar)
     except Exception:
         pass
@@ -154,7 +156,12 @@ async def matn_qabul(message: Message):
         await ovoz_yubor(message, javob)
 
 async def main():
-    print("Bot ishga tushdi")
-    await dp.start_polling(bot)
+    while True:
+        try:
+            print("Bot ishga tushdi", flush=True)
+            await dp.start_polling(bot)
+        except Exception as e:
+            print("Bot xato, 10 soniyada qayta:", str(e)[:120], flush=True)
+            await asyncio.sleep(10)
 
 asyncio.run(main())
