@@ -322,6 +322,11 @@ def api_fayllar():
     for nomi in sorted(os.listdir(papka)):
         if nomi in [".zaxira", ".env", "venv", "__pycache__", ".git"]:
             continue
+        if nomi.startswith("patch") or nomi.endswith((".log", ".bak", ".bak2", ".save", ".zaxira", ".zaxira2", "~", "-journal")):
+            continue
+        if nomi in ["chatlar.json", "chatlar_zaxira.json", "bot_chat.json", "bot_ega.json", "tg_ruxsat.json", "xotira.json", "vazifalar.json", "javob.mp3"]:
+            continue
+            continue
         yol = os.path.join(papka, nomi) if papka != "." else nomi
         royxat.append({"nomi": nomi, "yol": yol, "papka": os.path.isdir(yol)})
     return jsonify(royxat)

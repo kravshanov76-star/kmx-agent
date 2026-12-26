@@ -106,6 +106,81 @@ select{clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 
 #fayllar{flex:none!important}
 #fayllar div{color:#c8f4ff!important;min-height:20px}
 .chat{color:#c8f4ff!important;background:#0a1c3d;padding:10px 12px;margin-bottom:6px;cursor:pointer}
+
+/* Telegram tema */
+body{background:#0e1621!important}
+#chap{background:#17212b!important;border-right:1px solid #0b1118!important}
+#ongPanel{display:none!important}
+#tepaHolat{background:#17212b!important;border-bottom:1px solid #0b1118!important;color:#7f91a4!important}
+#suhbat{background:#0e1621;padding:24px 16%!important}
+.agent .pufak{background:#182533!important;border:none!important;color:#fff;
+  border-radius:12px 12px 12px 4px!important}
+.men .pufak{background:#2b5278!important;border-radius:12px 12px 4px 12px!important}
+.avatar{display:none!important}
+.xabar{margin-bottom:10px!important}
+.sarlavha{color:#7f91a4!important;border:none!important;letter-spacing:1px!important}
+.tugma{background:#17212b!important;border:none!important;color:#fff!important;
+  clip-path:none!important;border-radius:10px!important}
+.tugma:hover{background:#202b36!important;box-shadow:none!important}
+.chat{background:transparent!important;color:#fff!important;clip-path:none!important;
+  border-radius:10px!important;padding:12px!important}
+.chat:hover{background:#202b36!important}
+.chat.joriy{background:#2b5278!important}
+#fayllar div,#tgRoyxat div{background:transparent!important;border:none!important;
+  clip-path:none!important;color:#a9c6e8!important;border-radius:8px!important}
+#fayllar div:hover{background:#202b36!important}
+.chip{background:#182533!important;border:none!important;clip-path:none!important;
+  border-radius:16px!important;color:#7fb8e8!important}
+#yozish{background:#17212b!important;border:none!important;border-radius:14px!important}
+#past{padding:12px 16% 18px!important;background:#0e1621}
+select{background:#0e1621!important;border:none!important;clip-path:none!important;
+  border-radius:10px!important}
+#logo img{border:none!important;border-radius:12px!important}
+/* siqilish tuzatish */
+#chap{overflow-y:auto!important}
+#chap>*{flex-shrink:0}
+#logo img{max-height:170px;width:100%;object-fit:contain;background:#0e1621}
+#chatlar{min-height:120px}
+
+/* Zamonaviy qatlam */
+body{background:radial-gradient(1000px 600px at 80% -10%,#123a5e 0,#0e1621 55%)!important}
+#chap{background:rgba(23,33,43,.85)!important;backdrop-filter:blur(14px)}
+#tepaHolat{background:rgba(23,33,43,.8)!important;backdrop-filter:blur(14px)}
+#suhbat{background:transparent!important}
+.agent .pufak{background:rgba(24,37,51,.92)!important;box-shadow:0 4px 18px #0006;
+  border-radius:18px 18px 18px 6px!important}
+.men .pufak{background:linear-gradient(135deg,#2b6cb0,#2b5278)!important;
+  box-shadow:0 4px 18px #2b527866;border-radius:18px 18px 6px 18px!important}
+.chat{transition:.18s;border-radius:14px!important}
+.chat:hover{transform:translateX(3px)}
+.chat.joriy{background:linear-gradient(135deg,#2b6cb0,#2b5278)!important;
+  box-shadow:0 4px 14px #2b527855}
+.tugma{transition:.18s;border-radius:14px!important}
+.tugma:hover{transform:translateY(-1px)}
+#yozish{background:rgba(23,33,43,.92)!important;backdrop-filter:blur(14px);
+  border:1px solid #1c2f42!important;border-radius:20px!important;
+  box-shadow:0 10px 34px #0008}
+#yozish:focus-within{border-color:#3390ec!important;box-shadow:0 0 0 3px #3390ec33}
+.chip{transition:.18s}
+.chip:hover{background:#2b5278!important;color:#fff!important;transform:translateY(-1px)}
+#yubor{background:linear-gradient(135deg,#3390ec,#2b6cb0)!important;
+  box-shadow:0 4px 14px #3390ec66;transition:.18s}
+#yubor:hover{transform:scale(1.07)}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-thumb{background:#2b3f52;border-radius:6px}
+#logo img{border-radius:18px!important;box-shadow:0 8px 26px #0007}
+select{border:1px solid #1c2f42!important}
+.karta{background:rgba(24,37,51,.9);border:1px solid #1c2f42;
+  border-radius:12px;padding:9px 14px;margin:0 16% 8px 16%;font-size:13px;
+  color:#a9c6e8;display:flex;justify-content:space-between;gap:10px}
+.karta .vaqt{color:#5a7a94;font-size:12px;flex-shrink:0}
+.chat{display:flex!important;align-items:center;gap:11px}
+.chat-avatar{width:42px;height:42px;border-radius:50%;flex-shrink:0;
+  display:grid;place-items:center;font-weight:800;color:#fff;font-size:16px;
+  background:linear-gradient(135deg,#3390ec,#7b61c9)}
+.chat span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat button{background:none;border:none;cursor:pointer;opacity:.5}
+.chat button:hover{opacity:1}
 </style>
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
@@ -425,8 +500,9 @@ async function chatlarniYukla() {
   [...j.chatlar].reverse().forEach(c => {
     const d = document.createElement('div');
     d.className = 'chat' + (c.id === j.joriy ? ' joriy' : '');
-    d.innerHTML = '<span></span><button>🗑</button>';
-    d.querySelector('span').textContent = '💬 ' + c.nom;
+    d.innerHTML = '<div class="chat-avatar"></div><span></span><button>🗑</button>';
+    d.querySelector('span').textContent = c.nom;
+    d.querySelector('.chat-avatar').textContent = c.nom.replace('📱 ', '').charAt(0).toUpperCase();
     d.onclick = async () => {
       await fetch('/api/chat/' + c.id, {method:'POST'});
       location.reload();
@@ -752,7 +828,17 @@ async function yubor() {
         if (!qator.startsWith('data: ')) continue;
         const hodisa = JSON.parse(qator.slice(6));
         if (hodisa.tur === 'matn') jami += hodisa.matn;
-        if (hodisa.tur === 'harakat') { jami += '\n' + hodisa.matn + '\n';
+        if (hodisa.tur === 'harakat') {
+          // karta yashirish: limit va model qatorlari kartochka bolmaydi
+          if (!hodisa.matn.includes('limiti') && !hodisa.matn.includes('Faol model')) {
+          const karta = document.createElement('div');
+          karta.className = 'karta';
+          const vaqt = new Date().toLocaleTimeString('uz-UZ', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+          karta.innerHTML = '<span></span><span class="vaqt">' + vaqt + '</span>';
+          karta.querySelector('span').textContent = hodisa.matn;
+          const xabarEl = pufak.closest('.xabar') || pufak;
+          xabarEl.parentNode.insertBefore(karta, xabarEl);
+          }
           const pv2 = document.getElementById('panelVazifa');
           if (pv2) pv2.textContent = hodisa.matn;
           if (hodisa.matn.includes('Faol model:')) {

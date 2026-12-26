@@ -6,7 +6,7 @@ for qator in open(".env", encoding="utf-8"):
         os.environ.setdefault(k, v)
 
 from aiogram import Bot, Dispatcher, F
-from aiogram.types import Message, ReplyKeyboardMarkup, KeyboardButton
+from aiogram.types import Message, ReplyKeyboardMarkup, KeyboardButton, FSInputFile
 import miya
 
 bot = Bot(os.environ["TG_BOT_TOKEN"])
@@ -116,7 +116,15 @@ async def tugma(message: Message):
 @dp.message(F.text == "/start")
 async def start(message: Message):
     if ega_mi(message.from_user.id):
-        await message.answer("KMX Agent tayyor. Yozing, rasm yoki ovoz yuboring.", reply_markup=MENYU)
+        from datetime import datetime
+        matn = (f"⚡ <b>KMX Agent</b>\n"
+                f"🟢 Holat: tayyor · {datetime.now():%H:%M}\n\n"
+                f"Yozing, rasm yoki ovoz yuboring.")
+        try:
+            await message.answer_photo(FSInputFile("static/logo.jpg"), caption=matn,
+                                       parse_mode="HTML", reply_markup=MENYU)
+        except Exception:
+            await message.answer(matn, parse_mode="HTML", reply_markup=MENYU)
     else:
         await message.answer("Bu bot faqat egasiga ishlaydi.")
 
